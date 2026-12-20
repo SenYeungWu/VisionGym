@@ -9,6 +9,7 @@ import {
   computePixelPitchCm,
   cpdToPixelsPerCycle,
   degToPx,
+  detectDisplayGeometry,
   eccentricityDegToPx,
   inchesToCm,
   isNyquistSafe,
@@ -83,5 +84,36 @@ describe('calibration math', () => {
     expect(ambientLuminanceToHex(1)).toBe('#ffffff');
     expect(ambientLuminanceToHex(1.5)).toBe('#ffffff');
     expect(ambientLuminanceToHex(-0.2)).toBe('#000000');
+  });
+
+  it('auto-detects common monitor classes and resolutions accurately', () => {
+    const u49 = detectDisplayGeometry(5120, 1440, 1);
+    expect(u49.resolutionWidth).toBe(5120);
+    expect(u49.resolutionHeight).toBe(1440);
+    expect(u49.screenWidthCm).toBeCloseTo(119.38, 1);
+    expect(u49.curvatureRadiusMm).toBe(1000);
+    expect(u49.estimatedDiagonalIn).toBe(49);
+
+    const u57 = detectDisplayGeometry(7680, 2160, 1);
+    expect(u57.screenWidthCm).toBeCloseTo(139.7, 1);
+    expect(u57.estimatedDiagonalIn).toBe(57);
+    expect(u57.curvatureRadiusMm).toBe(1000);
+
+    const u34 = detectDisplayGeometry(3440, 1440, 1);
+    expect(u34.screenWidthCm).toBeCloseTo(79.7, 1);
+    expect(u34.estimatedDiagonalIn).toBe(34);
+    expect(u34.curvatureRadiusMm).toBe(1800);
+
+    const d27 = detectDisplayGeometry(2560, 1440, 1);
+    expect(d27.screenWidthCm).toBeCloseTo(59.8, 1);
+    expect(d27.estimatedDiagonalIn).toBe(27);
+    expect(d27.curvatureRadiusMm).toBe(0);
+
+    const laptop = detectDisplayGeometry(1280, 720, 1.5);
+    expect(laptop.resolutionWidth).toBe(1920);
+    expect(laptop.resolutionHeight).toBe(1080);
+    expect(laptop.screenWidthCm).toBeCloseTo(34.5, 1);
+    expect(laptop.estimatedDiagonalIn).toBe(15.6);
+    expect(laptop.curvatureRadiusMm).toBe(0);
   });
 });

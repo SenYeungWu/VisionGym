@@ -59,22 +59,31 @@ export function getRecommendedRoutine(
 
   return [
     {
-      id: 'warmup-flow',
-      module: 'flow',
+      id: 'warmup-isometrics',
+      module: 'warmup',
       phase: 'Warm-Up',
-      title: 'Smooth Pursuit Flow',
-      durationMin: 2,
-      description: 'Edge-to-edge sinusoidal tracking to loosen extraocular muscles.',
-      completedToday: completedModules.has('flow'),
+      title: '8-Way Eye Isometrics',
+      durationMin: 1,
+      description: 'End-range holds across cardinal & diagonal directions with head still.',
+      completedToday: completedModules.has('warmup'),
     },
     {
       id: 'cardio-saccades',
       module: 'cardio',
       phase: 'Cardio',
-      title: 'Wide-Field Saccades',
+      title: 'Multi-Axis Saccades',
       durationMin: 3,
-      description: '20 crisp jumps between far-left and far-right bezels.',
+      description: '20 crisp jumps across horizontal, vertical, or diagonal axes.',
       completedToday: completedModules.has('cardio'),
+    },
+    {
+      id: 'flow-pursuit',
+      module: 'flow',
+      phase: 'Flow',
+      title: 'Smooth Pursuit Flow',
+      durationMin: 2,
+      description: 'Edge-to-edge sinusoidal, figure-8, Big H, or circle tracking.',
+      completedToday: completedModules.has('flow'),
     },
     {
       id: 'strength-gabor',
@@ -98,9 +107,9 @@ export function getRecommendedRoutine(
       id: 'cooldown-202020',
       module: 'cooldown',
       phase: 'Cooldown',
-      title: '20-20-20 & Blinks',
+      title: 'Resets & Palming',
       durationMin: 1,
-      description: 'Far-distance relaxation and guided blink-rate reset.',
+      description: 'Palming blackout, orbital-rim body scan, and blink reset.',
       completedToday: completedModules.has('cooldown'),
     },
   ];
@@ -152,4 +161,28 @@ export function formatDuration(seconds: number): string {
   const mins = Math.floor(total / 60);
   const secs = total % 60;
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+
+export interface ComfortImpact {
+  count: number;
+  avgDelta: number;
+}
+
+/**
+ * Computes average (postComfort - preComfort) across sessions that logged both ratings.
+ */
+export function computeComfortImpact(sessions: WorkoutSession[]): ComfortImpact | null {
+  const paired = sessions.filter(
+    (s) =>
+      typeof s.summary.preComfort === 'number' && typeof s.summary.postComfort === 'number'
+  );
+  if (paired.length === 0) return null;
+  const totalDelta = paired.reduce(
+    (sum, s) => sum + ((s.summary.postComfort ?? 0) - (s.summary.preComfort ?? 0)),
+    0
+  );
+  return {
+    count: paired.length,
+    avgDelta: Math.round((totalDelta / paired.length) * 10) / 10,
+  };
 }

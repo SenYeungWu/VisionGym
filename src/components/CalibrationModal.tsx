@@ -8,6 +8,7 @@ import {
   computeHorizontalFOVDeg,
   computeNyquistLimitCpd,
   computePPD,
+  detectBrowserDisplay,
   inchesToCm,
 } from '@/lib/calibration';
 import type { CalibrationSettings, CurvatureRadiusMm, UnitSystem } from '@/lib/types';
@@ -15,6 +16,7 @@ import { useVisionGym } from '@/context/VisionGymContext';
 
 export function CalibrationModal() {
   const {
+    t,
     calibration,
     isCalibrationOpen,
     setCalibrationOpen,
@@ -24,11 +26,13 @@ export function CalibrationModal() {
 
   const [draft, setDraft] = useState<CalibrationSettings>(calibration);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [detectedLabel, setDetectedLabel] = useState<string | null>(null);
 
   useEffect(() => {
     if (isCalibrationOpen) {
       setDraft(calibration);
       setConfirmReset(false);
+      setDetectedLabel(null);
     }
   }, [isCalibrationOpen, calibration]);
 
@@ -69,13 +73,16 @@ export function CalibrationModal() {
   }
 
   function handleAutoDetect() {
-    if (typeof window === 'undefined' || !window.screen) return;
-    const dpr = window.devicePixelRatio || 1;
+    const detected = detectBrowserDisplay();
+    if (!detected) return;
     setDraft((prev) => ({
       ...prev,
-      resolutionWidth: Math.round(window.screen.width * dpr),
-      resolutionHeight: Math.round(window.screen.height * dpr),
+      resolutionWidth: detected.resolutionWidth,
+      resolutionHeight: detected.resolutionHeight,
+      screenWidthCm: detected.screenWidthCm,
+      curvatureRadiusMm: detected.curvatureRadiusMm,
     }));
+    setDetectedLabel(detected.label);
   }
 
   function handlePreset49() {
@@ -96,15 +103,17 @@ export function CalibrationModal() {
     setCalibrationOpen(false);
   }
 
-  // Approximate visual 1° ruler bar in CSS pixels
-  const rulerCssPx = Math.min(260, Math.max(12, livePPD / (typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1)));
+  const rulerCssPx = Math.min(
+    260,
+    Math.max(12, livePPD / (typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1))
+  );
 
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
-      aria-label="Calibration Settings"
+      aria-label={t.calibration.title}
     >
       <div className="w-full max-w-2xl rounded-2xl border border-white/12 bg-[#12151c] p-6 text-zinc-100 shadow-2xl">
         <div className="mb-5 flex items-center justify-between gap-4 border-b border-white/10 pb-4">
@@ -113,22 +122,19 @@ export function CalibrationModal() {
               <Ruler className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="text-lg font-semibold tracking-tight">Calibration Engine (PPD)</h2>
-              <p className="text-xs text-zinc-400">
-                Calibrate physical geometry for accurate degrees, saccade speeds, and Gabor CPD.
-              </p>
+              <h2 className="text-lg font-semibold tracking-tight">{t.calibration.title}</h2>
+              <p className="text-xs text-zinc-400">{t.calibration.subtitle}</p>
             </div>
           </div>
           <button
             onClick={() => setCalibrationOpen(false)}
             className="rounded-lg p-2 text-zinc-400 transition hover:bg-white/10 hover:text-white"
-            aria-label="Close calibration modal"
+            aria-label={t.calibration.closeAria}
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        {/* Presets & Units */}
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap gap-2">
             <button
@@ -137,14 +143,14 @@ export function CalibrationModal() {
               className="flex items-center gap-1.5 rounded-lg border border-sky-400/30 bg-sky-500/10 px-3 py-1.5 text-xs font-medium text-sky-300 transition hover:bg-sky-500/20"
             >
               <Monitor className="h-3.5 w-3.5" />
-              49&quot; 32:9 Preset (5120×1440)
+              {t.calibration.preset49}
             </button>
             <button
               type="button"
               onClick={handleAutoDetect}
-              className="rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:bg-white/10"
+              className="rounded-lg border border-emerald-400/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-300 transition hover:bg-emerald-500/20"
             >
-              Auto-detect Resolution
+              {t.calibration.autoDetect}
             </button>
           </div>
 
@@ -156,7 +162,7 @@ export function CalibrationModal() {
                 isImperial ? 'bg-zinc-700 text-white' : 'text-zinc-400 hover:text-zinc-200'
               }`}
             >
-              Inches
+              {t.calibration.inches}
             </button>
             <button
               type="button"
@@ -165,16 +171,21 @@ export function CalibrationModal() {
                 !isImperial ? 'bg-zinc-700 text-white' : 'text-zinc-400 hover:text-zinc-200'
               }`}
             >
-              cm
+              {t.calibration.cm}
             </button>
           </div>
         </div>
 
-        {/* Numeric Inputs */}
+        {detectedLabel && (
+          <div className="mb-4 rounded-xl border border-emerald-400/25 bg-emerald-500/10 px-3.5 py-2 text-xs text-emerald-200">
+            {t.calibration.detectedNotice(detectedLabel)}
+          </div>
+        )}
+
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <label className="block space-y-1.5">
             <span className="text-xs font-medium text-zinc-300">
-              Physical Screen Width ({isImperial ? 'in' : 'cm'})
+              {t.calibration.physicalWidth(isImperial ? 'in' : 'cm')}
             </span>
             <input
               type="number"
@@ -185,14 +196,12 @@ export function CalibrationModal() {
               onChange={(e) => handleWidthChange(parseFloat(e.target.value))}
               className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 font-mono text-sm text-white outline-none focus:border-sky-400/60"
             />
-            <span className="block text-[11px] text-zinc-500">
-              49&quot; diagonal 32:9 panel width is ~47 in (119.4 cm).
-            </span>
+            <span className="block text-[11px] text-zinc-500">{t.calibration.physicalWidthHint}</span>
           </label>
 
           <label className="block space-y-1.5">
             <span className="text-xs font-medium text-zinc-300">
-              Viewing Distance ({isImperial ? 'in' : 'cm'})
+              {t.calibration.viewingDistance(isImperial ? 'in' : 'cm')}
             </span>
             <input
               type="number"
@@ -204,12 +213,12 @@ export function CalibrationModal() {
               className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 font-mono text-sm text-white outline-none focus:border-sky-400/60"
             />
             <span className="block text-[11px] text-zinc-500">
-              Typical ergonomic distance is ~28 in (71 cm).
+              {t.calibration.viewingDistanceHint}
             </span>
           </label>
 
           <label className="block space-y-1.5">
-            <span className="text-xs font-medium text-zinc-300">Resolution Width (px)</span>
+            <span className="text-xs font-medium text-zinc-300">{t.calibration.resWidth}</span>
             <input
               type="number"
               min="320"
@@ -226,7 +235,7 @@ export function CalibrationModal() {
           </label>
 
           <label className="block space-y-1.5">
-            <span className="text-xs font-medium text-zinc-300">Resolution Height (px)</span>
+            <span className="text-xs font-medium text-zinc-300">{t.calibration.resHeight}</span>
             <input
               type="number"
               min="240"
@@ -243,14 +252,15 @@ export function CalibrationModal() {
           </label>
         </div>
 
-        {/* Curvature */}
         <div className="mt-4">
-          <span className="mb-1.5 block text-xs font-medium text-zinc-300">Panel Curvature</span>
+          <span className="mb-1.5 block text-xs font-medium text-zinc-300">
+            {t.calibration.curvature}
+          </span>
           <div className="grid grid-cols-3 gap-2">
             {([
-              { value: 0, label: 'Flat' },
+              { value: 0, label: t.calibration.flat },
               { value: 1800, label: '1800R' },
-              { value: 1000, label: '1000R (Aggressive)' },
+              { value: 1000, label: t.calibration.aggressive1000R },
             ] as { value: CurvatureRadiusMm; label: string }[]).map((opt) => (
               <button
                 key={opt.value}
@@ -268,12 +278,11 @@ export function CalibrationModal() {
           </div>
         </div>
 
-        {/* Ambient luminance */}
         <div className="mt-4 rounded-xl border border-white/10 bg-black/25 p-3.5">
           <div className="mb-2 flex items-center justify-between text-xs">
             <span className="flex items-center gap-1.5 font-medium text-zinc-300">
               <Sun className="h-3.5 w-3.5 text-amber-300" />
-              Ambient Background Luminance
+              {t.calibration.ambientLuminance}
             </span>
             <span className="font-mono text-zinc-400">
               {Math.round(draft.ambientLuminance * 100)}%
@@ -291,40 +300,47 @@ export function CalibrationModal() {
             className="w-full"
           />
           <div className="mt-1 flex justify-between text-[10px] text-zinc-500">
-            <span>Low-glare (5%)</span>
-            <span>Neutral Dim (12%)</span>
-            <span>Bright Room (50%)</span>
+            <span>{t.calibration.lowGlare}</span>
+            <span>{t.calibration.neutralDim}</span>
+            <span>{t.calibration.brightRoom}</span>
           </div>
         </div>
 
-        {/* Live Telemetry */}
         <div className="mt-5 grid grid-cols-3 gap-3 rounded-xl border border-sky-400/20 bg-sky-950/20 p-4">
           <div>
-            <p className="text-[11px] uppercase tracking-wider text-zinc-400">Computed PPD</p>
+            <p className="text-[11px] uppercase tracking-wider text-zinc-400">
+              {t.calibration.computedPPD}
+            </p>
             <p className="mt-1 font-mono text-2xl font-bold text-sky-300">
               {livePPD.toFixed(1)}
             </p>
-            <p className="text-[11px] text-zinc-500">px / degree</p>
+            <p className="text-[11px] text-zinc-500">{t.calibration.pxPerDeg}</p>
           </div>
           <div>
-            <p className="text-[11px] uppercase tracking-wider text-zinc-400">Horizontal FOV</p>
+            <p className="text-[11px] uppercase tracking-wider text-zinc-400">
+              {t.calibration.horizontalFOV}
+            </p>
             <p className="mt-1 font-mono text-2xl font-bold text-emerald-300">
               {liveFOV.toFixed(1)}°
             </p>
             <p className="text-[11px] text-zinc-500">
-              {draft.curvatureRadiusMm === 0 ? 'flat' : `${draft.curvatureRadiusMm}R curved`}
+              {draft.curvatureRadiusMm === 0
+                ? t.calibration.flatLabel
+                : t.calibration.curvedLabel(draft.curvatureRadiusMm)}
             </p>
           </div>
           <div>
-            <p className="text-[11px] uppercase tracking-wider text-zinc-400">Nyquist Limit</p>
+            <p className="text-[11px] uppercase tracking-wider text-zinc-400">
+              {t.calibration.nyquistLimit}
+            </p>
             <p className="mt-1 font-mono text-2xl font-bold text-amber-300">
               {liveNyquist.toFixed(1)}
             </p>
-            <p className="text-[11px] text-zinc-500">max CPD</p>
+            <p className="text-[11px] text-zinc-500">{t.calibration.maxCpd}</p>
           </div>
 
           <div className="col-span-3 mt-1 flex items-center gap-3 border-t border-white/10 pt-3">
-            <span className="shrink-0 text-[11px] text-zinc-400">1° visual reference:</span>
+            <span className="shrink-0 text-[11px] text-zinc-400">{t.calibration.oneDegRef}</span>
             <div className="relative h-2.5 rounded-full bg-sky-400/80" style={{ width: `${rulerCssPx}px` }}>
               <span className="absolute -top-0.5 left-0 h-3.5 w-0.5 bg-white" />
               <span className="absolute -top-0.5 right-0 h-3.5 w-0.5 bg-white" />
@@ -333,7 +349,6 @@ export function CalibrationModal() {
           </div>
         </div>
 
-        {/* Footer Actions */}
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
           {!confirmReset ? (
             <button
@@ -342,7 +357,7 @@ export function CalibrationModal() {
               className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs text-zinc-500 transition hover:bg-rose-500/10 hover:text-rose-300"
             >
               <Trash2 className="h-3.5 w-3.5" />
-              Reset Local Data
+              {t.calibration.resetData}
             </button>
           ) : (
             <div className="flex items-center gap-2">
@@ -352,14 +367,14 @@ export function CalibrationModal() {
                 className="flex items-center gap-1.5 rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-rose-500"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
-                Confirm Clear All
+                {t.calibration.confirmClear}
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmReset(false)}
                 className="text-xs text-zinc-400 hover:text-white"
               >
-                Cancel
+                {t.common.cancel}
               </button>
             </div>
           )}
@@ -370,14 +385,14 @@ export function CalibrationModal() {
               onClick={() => setCalibrationOpen(false)}
               className="rounded-lg border border-white/10 px-4 py-2 text-sm text-zinc-300 transition hover:bg-white/5"
             >
-              Cancel
+              {t.common.cancel}
             </button>
             <button
               type="button"
               onClick={handleSave}
               className="rounded-lg bg-sky-500 px-5 py-2 text-sm font-semibold text-zinc-950 transition hover:bg-sky-400"
             >
-              Save Calibration
+              {t.calibration.saveCalibration}
             </button>
           </div>
         </div>

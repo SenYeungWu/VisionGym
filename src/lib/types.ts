@@ -1,9 +1,22 @@
+export type Locale = 'en' | 'zh';
 export type UnitSystem = 'imperial' | 'metric';
 export type CurvatureRadiusMm = 0 | 1000 | 1800;
-export type WorkoutModule = 'cardio' | 'flow' | 'awareness' | 'strength' | 'cooldown';
+export type WorkoutModule =
+  | 'warmup'
+  | 'cardio'
+  | 'flow'
+  | 'awareness'
+  | 'strength'
+  | 'vergence'
+  | 'accommodate'
+  | 'cooldown';
 export type SaccadeMode = 'pro' | 'anti';
-export type PursuitPathType = 'sinusoidal' | 'figure8' | 'lissajous';
+export type SaccadeAxis = 'horizontal' | 'vertical' | 'diag-ne' | 'diag-nw' | 'multi';
+export type PursuitPathType = 'sinusoidal' | 'figure8' | 'lissajous' | 'bigH' | 'circle';
 export type AwarenessStimulusType = 'shapes' | 'gabor';
+export type VergenceMode = 'convergence' | 'divergence';
+export type VergenceTargetStyle = 'rings' | 'diamonds' | 'concentric';
+export type CooldownResetType = 'pacer' | 'palming' | 'rapid-blink' | 'body-scan';
 
 export interface CalibrationSettings {
   screenWidthCm: number;
@@ -34,12 +47,19 @@ export interface EccentricityBandStat {
 }
 
 export interface WorkoutSummary {
+  // Subjective pre/post eye comfort check-in (1 = Strained, 5 = Sharp & Relaxed)
+  preComfort?: number;
+  postComfort?: number;
+  // Warm-Up (8-Way Eye Isometrics)
+  holdSeconds?: number;
+  directionsCompleted?: number;
   // Cardio
   avgReactionTimeMs?: number;
   bestReactionTimeMs?: number;
   accuracyPct?: number;
   avgJumpSpeedDegPerSec?: number;
   mode?: SaccadeMode;
+  axis?: SaccadeAxis;
   eccentricityDeg?: number;
   // Flow
   pathType?: PursuitPathType;
@@ -55,7 +75,15 @@ export interface WorkoutSummary {
   contrastSensitivity?: number;
   flankersEnabled?: boolean;
   reversals?: number;
+  // Vergence
+  vergenceMode?: VergenceMode;
+  vergenceTargetStyle?: VergenceTargetStyle;
+  separationDeg?: number;
+  // Accommodate (Near/Far Hart Chart)
+  hartCycles?: number;
+  cadenceSec?: number;
   // Cooldown
+  resetType?: CooldownResetType;
   breaksCompleted?: number;
   blinksGuided?: number;
 }

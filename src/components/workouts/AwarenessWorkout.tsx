@@ -33,6 +33,7 @@ interface BandCounter {
 
 export function AwarenessWorkout() {
   const {
+    t,
     calibration,
     ppd,
     maxSafeEccentricityDeg,
@@ -98,7 +99,7 @@ export function AwarenessWorkout() {
       const c = counters[band];
       return {
         band,
-        label: band === 'near' ? 'Near' : band === 'mid' ? 'Mid' : 'Far',
+        label: band === 'near' ? t.awareness.bandNear : band === 'mid' ? t.awareness.bandMid : t.awareness.bandFar,
         eccentricityDeg: bandAngles[band],
         hits: c.hits,
         total: c.total,
@@ -134,7 +135,7 @@ export function AwarenessWorkout() {
       },
     });
     setSavedFlag(true);
-  }, [bandAngles, logSession, stimulusType]);
+  }, [bandAngles, logSession, stimulusType, t.awareness.bandFar, t.awareness.bandMid, t.awareness.bandNear]);
 
   const startSet = useCallback(() => {
     flashesIssuedRef.current = 0;
@@ -248,9 +249,9 @@ export function AwarenessWorkout() {
           centralCountersRef.current.total += 1;
           setCentralHits(centralCountersRef.current.hits);
           setCentralTotal(centralCountersRef.current.total);
-          feedbackRef.current = { text: 'Center ✓', color: '#34d399', until: performance.now() + 400 };
+          feedbackRef.current = { text: t.awareness.centerHit, color: '#34d399', until: performance.now() + 400 };
         } else {
-          feedbackRef.current = { text: 'Not X', color: '#fb7185', until: performance.now() + 350 };
+          feedbackRef.current = { text: t.awareness.notX, color: '#fb7185', until: performance.now() + 350 };
         }
         return;
       }
@@ -271,13 +272,13 @@ export function AwarenessWorkout() {
         setPeriphHits((h) => h + 1);
         feedbackRef.current = { text: `${ev.band.toUpperCase()} ✓`, color: '#a78bfa', until: performance.now() + 450 };
       } else {
-        feedbackRef.current = { text: 'Wrong side', color: '#fb7185', until: performance.now() + 450 };
+        feedbackRef.current = { text: t.awareness.wrongSide, color: '#fb7185', until: performance.now() + 450 };
       }
     }
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [phase]);
+  }, [phase, t.awareness.centerHit, t.awareness.notX, t.awareness.wrongSide]);
 
   // Canvas rendering loop
   useEffect(() => {
@@ -433,8 +434,8 @@ export function AwarenessWorkout() {
 
   return (
     <WorkoutShell
-      title="Peripheral Divided Attention (UFOV)"
-      phaseLabel="Awareness"
+      title={t.awareness.shellTitle}
+      phaseLabel={t.awareness.phaseLabel}
       accentColor="#a78bfa"
       isRunning={phase === 'running'}
       configOpen={configOpen}
@@ -442,20 +443,19 @@ export function AwarenessWorkout() {
       hudStats={
         <>
           <span>
-            FLASHES <strong className="text-white">{flashCount}</strong>/{totalFlashes}
+            {t.awareness.hudFlashes} <strong className="text-white">{flashCount}</strong>/{totalFlashes}
           </span>
           <span>
-            PERIPH <strong className="text-violet-300">{periphHits}</strong>
+            {t.awareness.hudPeriph} <strong className="text-violet-300">{periphHits}</strong>
           </span>
           <span>
-            CENTER <strong className="text-emerald-300">{centralHits}/{centralTotal}</strong>
+            {t.awareness.hudCenter} <strong className="text-emerald-300">{centralHits}/{centralTotal}</strong>
           </span>
         </>
       }
     >
       <canvas ref={canvasRef} className="block h-full w-full" />
 
-      {/* Setup Modal */}
       {(phase === 'setup' || configOpen) && (
         <div className="fixed inset-0 z-20 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs">
           <div className="w-full max-w-lg rounded-2xl border border-white/12 bg-[#12151c]/95 p-6 shadow-2xl">
@@ -464,10 +464,8 @@ export function AwarenessWorkout() {
                 <Radar className="h-5 w-5" />
               </div>
               <div>
-                <h2 className="text-lg font-semibold">Peripheral Divided Attention (UFOV)</h2>
-                <p className="text-xs text-zinc-400">
-                  Keep your eyes locked on the center letter while catching peripheral flashes.
-                </p>
+                <h2 className="text-lg font-semibold">{t.awareness.setupTitle}</h2>
+                <p className="text-xs text-zinc-400">{t.awareness.setupDesc}</p>
               </div>
             </div>
 
@@ -475,19 +473,20 @@ export function AwarenessWorkout() {
               <div className="flex items-center gap-2">
                 <kbd className="rounded bg-white/10 px-2 py-0.5 font-mono text-white">Space</kbd>
                 <span>
-                  when center shows <strong className="text-violet-300">{TARGET_CHAR}</strong>
+                  {t.awareness.whenCenterShows}{' '}
+                  <strong className="text-violet-300">{TARGET_CHAR}</strong>
                 </span>
               </div>
               <div className="flex items-center gap-2">
                 <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-white">← / →</kbd>
-                <span>for peripheral side</span>
+                <span>{t.awareness.forPeripheralSide}</span>
               </div>
             </div>
 
             <div className="space-y-4">
               <div>
                 <span className="mb-1.5 block text-xs font-medium text-zinc-300">
-                  Peripheral Stimulus
+                  {t.awareness.peripheralStimulus}
                 </span>
                 <div className="grid grid-cols-2 gap-2">
                   <button
@@ -499,8 +498,8 @@ export function AwarenessWorkout() {
                         : 'border-white/10 bg-black/30 text-zinc-400 hover:bg-white/5'
                     }`}
                   >
-                    <p className="text-xs font-semibold">High-Contrast Shapes</p>
-                    <p className="mt-0.5 text-[11px] opacity-80">Rings, diamonds & triangles</p>
+                    <p className="text-xs font-semibold">{t.awareness.shapesTitle}</p>
+                    <p className="mt-0.5 text-[11px] opacity-80">{t.awareness.shapesDesc}</p>
                   </button>
                   <button
                     type="button"
@@ -511,8 +510,8 @@ export function AwarenessWorkout() {
                         : 'border-white/10 bg-black/30 text-zinc-400 hover:bg-white/5'
                     }`}
                   >
-                    <p className="text-xs font-semibold">Faint Gabor Patches</p>
-                    <p className="mt-0.5 text-[11px] opacity-80">Uses neutral mid-gray field</p>
+                    <p className="text-xs font-semibold">{t.awareness.gaborTitle}</p>
+                    <p className="mt-0.5 text-[11px] opacity-80">{t.awareness.gaborDesc}</p>
                   </button>
                 </div>
               </div>
@@ -520,7 +519,7 @@ export function AwarenessWorkout() {
               {stimulusType === 'gabor' && (
                 <div>
                   <div className="mb-1 flex justify-between text-xs">
-                    <span className="font-medium text-zinc-300">Peripheral Gabor Contrast</span>
+                    <span className="font-medium text-zinc-300">{t.awareness.gaborContrast}</span>
                     <span className="font-mono text-violet-300">
                       {Math.round(gaborContrast * 100)}%
                     </span>
@@ -539,19 +538,19 @@ export function AwarenessWorkout() {
 
               <div>
                 <span className="mb-1.5 block text-xs font-medium text-zinc-300">
-                  Eccentricity Bands
+                  {t.awareness.eccBands}
                 </span>
                 <div className="grid grid-cols-3 gap-2 font-mono text-xs">
                   <div className="rounded-lg border border-white/8 bg-black/30 p-2 text-center">
-                    <span className="block text-[10px] text-zinc-500">NEAR</span>
+                    <span className="block text-[10px] text-zinc-500">{t.awareness.bandNear}</span>
                     <span className="text-zinc-200">±{bandAngles.near}°</span>
                   </div>
                   <div className="rounded-lg border border-white/8 bg-black/30 p-2 text-center">
-                    <span className="block text-[10px] text-zinc-500">MID</span>
+                    <span className="block text-[10px] text-zinc-500">{t.awareness.bandMid}</span>
                     <span className="text-zinc-200">±{bandAngles.mid}°</span>
                   </div>
                   <div className="rounded-lg border border-white/8 bg-black/30 p-2 text-center">
-                    <span className="block text-[10px] text-zinc-500">FAR</span>
+                    <span className="block text-[10px] text-zinc-500">{t.awareness.bandFar}</span>
                     <span className="text-violet-300">±{bandAngles.far}°</span>
                   </div>
                 </div>
@@ -559,7 +558,7 @@ export function AwarenessWorkout() {
 
               <div>
                 <span className="mb-1.5 block text-xs font-medium text-zinc-300">
-                  Total Peripheral Flashes
+                  {t.awareness.totalFlashes}
                 </span>
                 <div className="flex gap-1.5">
                   {[12, 18, 24].map((n) => (
@@ -587,7 +586,7 @@ export function AwarenessWorkout() {
                   onClick={() => setConfigOpen(false)}
                   className="rounded-xl border border-white/10 px-4 py-2 text-sm text-zinc-300 hover:bg-white/5"
                 >
-                  Resume
+                  {t.common.resume}
                 </button>
               )}
               <button
@@ -596,38 +595,33 @@ export function AwarenessWorkout() {
                 className="flex items-center gap-2 rounded-xl bg-violet-500 px-5 py-2.5 text-sm font-semibold text-zinc-950 transition hover:bg-violet-400"
               >
                 <Play className="h-4 w-4 fill-current" />
-                {phase === 'running' ? 'Restart Set' : 'Start Awareness Set'}
+                {phase === 'running' ? t.awareness.restartBtn : t.awareness.startBtn}
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Key hint bar when running */}
       {phase === 'running' && !configOpen && (
         <div className="pointer-events-none fixed inset-x-0 bottom-5 z-20 flex justify-center">
           <div className="flex items-center gap-3 rounded-full border border-white/10 bg-black/60 px-4 py-1.5 text-xs text-zinc-300 backdrop-blur-md">
             <Eye className="h-3.5 w-3.5 text-violet-300" />
             <span>
-              <strong className="text-white">Space</strong> when center ={' '}
-              <strong className="text-violet-300">{TARGET_CHAR}</strong>
+              {t.awareness.bottomCenterCue} <strong className="text-violet-300">{TARGET_CHAR}</strong>
             </span>
             <span className="text-zinc-600">·</span>
-            <span>
-              <strong className="text-white">← / →</strong> when peripheral flashes
-            </span>
+            <span>{t.awareness.bottomPeriphCue}</span>
           </div>
         </div>
       )}
 
-      {/* Summary Overlay */}
       {phase === 'summary' && (
         <div className="fixed inset-0 z-20 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-2xl border border-white/12 bg-[#12151c] p-6 shadow-2xl">
             <p className="text-xs font-semibold uppercase tracking-widest text-violet-400">
-              Awareness Complete {savedFlag ? '· Saved' : ''}
+              {t.awareness.summaryKicker} {savedFlag ? `· ${t.common.saved}` : ''}
             </p>
-            <h2 className="mt-1 text-2xl font-bold text-white">Peripheral Hit Rate vs. Angle</h2>
+            <h2 className="mt-1 text-2xl font-bold text-white">{t.awareness.summaryTitle}</h2>
 
             <div className="mt-4 space-y-3">
               {bandStats.map((stat) => (
@@ -651,7 +645,7 @@ export function AwarenessWorkout() {
             </div>
 
             <div className="mt-4 flex items-center justify-between rounded-xl border border-white/8 bg-black/30 px-4 py-2.5 text-xs">
-              <span className="text-zinc-400">Central Fixation Vigilance (&quot;{TARGET_CHAR}&quot;)</span>
+              <span className="text-zinc-400">{t.awareness.centralVigilance}</span>
               <span className="font-mono font-semibold text-emerald-300">
                 {centralTotal > 0 ? `${Math.round((centralHits / centralTotal) * 100)}%` : '100%'} (
                 {centralHits}/{centralTotal})
@@ -664,7 +658,7 @@ export function AwarenessWorkout() {
                 onClick={() => setPhase('setup')}
                 className="flex-1 rounded-xl border border-white/12 py-2.5 text-sm font-medium text-zinc-300 hover:bg-white/5"
               >
-                Adjust Settings
+                {t.awareness.adjustSettings}
               </button>
               <button
                 type="button"
@@ -672,7 +666,7 @@ export function AwarenessWorkout() {
                 className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-violet-500 py-2.5 text-sm font-semibold text-zinc-950 hover:bg-violet-400"
               >
                 <RotateCcw className="h-4 w-4" />
-                Run Again
+                {t.common.runAgain}
               </button>
             </div>
           </div>

@@ -17,6 +17,7 @@ import {
   computeMaxSafeEccentricityDeg,
   computeNyquistLimitCpd,
   computePPD,
+  detectBrowserDisplay,
 } from '@/lib/calibration';
 import {
   DEFAULT_COOLDOWN,
@@ -26,19 +27,27 @@ import {
   getCalibrationSettings,
   getContrastThresholds,
   getCooldownSettings,
+  getLocale,
   getWorkoutSessions,
   saveCalibrationSettings,
   saveCooldownSettings,
+  saveLocale,
 } from '@/lib/db';
+import { getTranslations, type Translations } from '@/lib/i18n';
 import type {
   CalibrationSettings,
   ContrastThresholdRecord,
   CooldownSettings,
+  Locale,
   WorkoutSession,
 } from '@/lib/types';
 
 interface VisionGymContextValue {
   hydrated: boolean;
+  locale: Locale;
+  t: Translations;
+  setLocale: (next: Locale) => Promise<void>;
+  toggleLocale: () => void;
   calibration: CalibrationSettings;
   ppd: number;
   horizontalFovDeg: number;
@@ -72,6 +81,7 @@ const VisionGymContext = createContext<VisionGymContextValue | null>(null);
 
 export function VisionGymProvider({ children }: { children: React.ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
+  const [locale, setLocaleState] = useState<Locale>('en');
   const [calibration, setCalibration] = useState<CalibrationSettings>(DEFAULT_CALIBRATION);
   const [cooldown, setCooldown] = useState<CooldownSettings>(DEFAULT_COOLDOWN);
   const [sessions, setSessions] = useState<WorkoutSession[]>([]);
@@ -95,26 +105,32 @@ export function VisionGymProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let cancelled = false;
     async function hydrate() {
-      const [savedCal, savedCooldown, savedSessions, savedThresholds] = await Promise.all([
-        getCalibrationSettings(),
-        getCooldownSettings(),
-        getWorkoutSessions(),
-        getContrastThresholds(),
-      ]);
+      const [savedCal, savedCooldown, savedSessions, savedThresholds, savedLocale] =
+        await Promise.all([
+          getCalibrationSettings(),
+          getCooldownSettings(),
+          getWorkoutSessions(),
+          getContrastThresholds(),
+          getLocale(),
+        ]);
 
       if (cancelled) return;
 
+      setLocaleState(savedLocale);
+
       if (savedCal) {
         setCalibration({ ...DEFAULT_CALIBRATION, ...savedCal });
-      } else if (typeof window !== 'undefined' && window.screen) {
-        const detectedW = Math.round(window.screen.width * (window.devicePixelRatio || 1));
-        const detectedH = Math.round(window.screen.height * (window.devicePixelRatio || 1));
-        const next: CalibrationSettings = {
-          ...DEFAULT_CALIBRATION,
-          resolutionWidth: detectedW >= 640 ? detectedW : DEFAULT_CALIBRATION.resolutionWidth,
-          resolutionHeight: detectedH >= 480 ? detectedH : DEFAULT_CALIBRATION.resolutionHeight,
-        };
-        setCalibration(next);
+      } else {
+        const detected = detectBrowserDisplay();
+        if (detected) {
+          setCalibration({
+            ...DEFAULT_CALIBRATION,
+            resolutionWidth: detected.resolutionWidth,
+            resolutionHeight: detected.resolutionHeight,
+            screenWidthCm: detected.screenWidthCm,
+            curvatureRadiusMm: detected.curvatureRadiusMm,
+          });
+        }
       }
 
       setCooldown(savedCooldown);
@@ -142,6 +158,27 @@ export function VisionGymProvider({ children }: { children: React.ReactNode }) {
       document.documentElement.style.setProperty('--ambient-bg', ambientHex);
     }
   }, [ambientHex]);
+
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang = locale === 'zh' ? 'zh-CN' : 'en';
+    }
+  }, [locale]);
+
+  const setLocale = useCallback(async (next: Locale) => {
+    setLocaleState(next);
+    await saveLocale(next);
+  }, []);
+
+  const toggleLocale = useCallback(() => {
+    setLocaleState((prev) => {
+      const next: Locale = prev === 'en' ? 'zh' : 'en';
+      void saveLocale(next);
+      return next;
+    });
+  }, []);
+
+  const t = useMemo(() => getTranslations(locale), [locale]);
 
   const updateCalibration = useCallback(async (next: CalibrationSettings) => {
     const normalized: CalibrationSettings = {
@@ -286,6 +323,10 @@ export function VisionGymProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo<VisionGymContextValue>(
     () => ({
       hydrated,
+      locale,
+      t,
+      setLocale,
+      toggleLocale,
       calibration,
       ppd,
       horizontalFovDeg,
@@ -315,6 +356,10 @@ export function VisionGymProvider({ children }: { children: React.ReactNode }) {
     }),
     [
       hydrated,
+      locale,
+      t,
+      setLocale,
+      toggleLocale,
       calibration,
       ppd,
       horizontalFovDeg,

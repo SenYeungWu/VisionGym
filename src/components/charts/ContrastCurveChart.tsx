@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo } from 'react';
+import { useVisionGym } from '@/context/VisionGymContext';
 import { aggregateContrastCurve, STANDARD_CPDS } from '@/lib/routine';
 import type { ContrastThresholdRecord } from '@/lib/types';
 
@@ -9,6 +10,7 @@ interface ContrastCurveChartProps {
 }
 
 export function ContrastCurveChart({ records }: ContrastCurveChartProps) {
+  const { t } = useVisionGym();
   const aggregated = useMemo(() => aggregateContrastCurve(records, STANDARD_CPDS), [records]);
 
   const hasData = records.length > 0;
@@ -53,34 +55,29 @@ export function ContrastCurveChart({ records }: ContrastCurveChartProps) {
     <div className="flex h-full flex-col rounded-2xl border border-white/10 bg-[#111419]/85 p-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="text-sm font-semibold text-white">Contrast Sensitivity Curve (CSF)</h3>
-          <p className="text-xs text-zinc-400">
-            Sensitivity (1 / threshold) across 3, 6 &amp; 12 CPD — higher is sharper.
-          </p>
+          <h3 className="text-sm font-semibold text-white">{t.charts.csfTitle}</h3>
+          <p className="text-xs text-zinc-400">{t.charts.csfSubtitle}</p>
         </div>
         <div className="flex flex-wrap items-center gap-3 text-[11px] text-zinc-400">
           <span className="flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full bg-amber-400" />
-            Standard Best
+            {t.charts.standardBest}
           </span>
           <span className="flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full bg-sky-400" />
-            Standard Latest
+            {t.charts.standardLatest}
           </span>
           <span className="flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full bg-emerald-400" />
-            Flankers
+            {t.charts.flankers}
           </span>
         </div>
       </div>
 
       {!hasData ? (
         <div className="flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-white/10 bg-black/20 px-4 py-10 text-center">
-          <p className="text-xs font-medium text-zinc-300">No Gabor thresholds logged yet</p>
-          <p className="mt-1 max-w-xs text-[11px] text-zinc-500">
-            Complete a Strength (Adaptive Gabor) set at 3, 6, or 12 CPD to chart your contrast
-            sensitivity curve here.
-          </p>
+          <p className="text-xs font-medium text-zinc-300">{t.charts.csfEmptyTitle}</p>
+          <p className="mt-1 max-w-xs text-[11px] text-zinc-500">{t.charts.csfEmptyDesc}</p>
         </div>
       ) : (
         <svg viewBox={`0 0 ${width} ${height}`} className="w-full overflow-visible">

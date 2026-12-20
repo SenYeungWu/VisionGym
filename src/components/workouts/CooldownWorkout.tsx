@@ -1,16 +1,31 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Bell, Eye, Play, RotateCcw, Timer } from 'lucide-react';
+import { Bell, Eye, Moon, Play, RotateCcw, Sparkles, Timer, Zap } from 'lucide-react';
 import { WorkoutShell } from '@/components/WorkoutShell';
 import { useVisionGym } from '@/context/VisionGymContext';
+import { playGentleChime } from '@/lib/audio';
 import { formatDuration } from '@/lib/routine';
+import type { CooldownResetType } from '@/lib/types';
 
 const PACER_DURATION_SEC = 60;
-const BLINK_CYCLE_SEC = 4; // 15 gentle full blinks per minute
+const BLINK_CYCLE_SEC = 4;
+const RAPID_BLINK_SEC = 10;
+const BODY_SCAN_SEC = 45;
 
-export function CooldownWorkout() {
+export interface CooldownWorkoutProps {
+  circuitBanner?: React.ReactNode;
+  defaultResetType?: CooldownResetType;
+  onCircuitNext?: () => void;
+}
+
+export function CooldownWorkout({
+  circuitBanner,
+  defaultResetType = 'pacer',
+  onCircuitNext,
+}: CooldownWorkoutProps = {}) {
   const {
+    t,
     cooldown,
     updateCooldown,
     secondsUntilBreak,
@@ -19,44 +34,80 @@ export function CooldownWorkout() {
     ambientHex,
   } = useVisionGym();
 
-  const [pacerActive, setPacerActive] = useState(false);
-  const [pacerElapsed, setPacerElapsed] = useState(0);
-  const [blinkLabel, setBlinkLabel] = useState<'Open & Soften' | 'Close Gently'>('Open & Soften');
+  const [resetType, setResetType] = useState<CooldownResetType>(defaultResetType);
+  const [palmingSec, setPalmingSec] = useState<30 | 60>(60);
+  const [active, setActive] = useState(false);
+  const [elapsed, setElapsed] = useState(0);
+  const [blinkState, setBlinkState] = useState<'open' | 'close' | 'rapid'>('open');
   const [savedNotice, setSavedNotice] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const startedAtRef = useRef<number>(0);
   const loggedRef = useRef(false);
 
-  const completePacer = useCallback(async () => {
+  const targetDurationSec =
+    resetType === 'palming'
+      ? palmingSec
+      : resetType === 'rapid-blink'
+      ? RAPID_BLINK_SEC
+      : resetType === 'body-scan'
+      ? BODY_SCAN_SEC
+      : PACER_DURATION_SEC;
+
+  const completeReset = useCallback(async () => {
     if (loggedRef.current) return;
     loggedRef.current = true;
-    setPacerActive(false);
+    setActive(false);
+    playGentleChime(528, 0.9);
     await logSession({
       id: `cooldown-${Date.now()}`,
       module: 'cooldown',
       startedAt: new Date(startedAtRef.current).toISOString(),
-      durationSec: PACER_DURATION_SEC,
-      reps: 15,
+      durationSec: targetDurationSec,
+      reps: resetType === 'pacer' ? 15 : resetType === 'rapid-blink' ? 30 : 1,
       sets: 1,
       summary: {
+        resetType,
         breaksCompleted: 1,
-        blinksGuided: 15,
+        blinksGuided: resetType === 'pacer' ? 15 : resetType === 'rapid-blink' ? 30 : 0,
       },
     });
     setSavedNotice(true);
-  }, [logSession]);
+  }, [logSession, resetType, targetDurationSec]);
 
-  function startPacer() {
+  function startReset() {
     loggedRef.current = false;
     setSavedNotice(false);
-    setPacerElapsed(0);
+    setElapsed(0);
     startedAtRef.current = Date.now();
-    setPacerActive(true);
+    setActive(true);
   }
 
-  // Smooth breathing / blink-rate pacer canvas loop
   useEffect(() => {
+    if (!active || resetType !== 'palming') return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setActive(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [active, resetType]);
+
+  useEffect(() => {
+    if (!active || (resetType !== 'palming' && resetType !== 'body-scan')) return;
+    const timer = setInterval(() => {
+      const eSec = (Date.now() - startedAtRef.current) / 1000;
+      setElapsed(Math.min(targetDurationSec, Math.floor(eSec)));
+      if (eSec >= targetDurationSec) {
+        void completeReset();
+      }
+    }, 250);
+    return () => clearInterval(timer);
+  }, [active, completeReset, resetType, targetDurationSec]);
+
+  useEffect(() => {
+    if (resetType === 'palming' || resetType === 'body-scan') return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -85,32 +136,34 @@ export function CooldownWorkout() {
 
       ctx.clearRect(0, 0, w, h);
 
-      const cycleT = ((now / 1000) % BLINK_CYCLE_SEC) / BLINK_CYCLE_SEC; // 0..1
-      const closing = cycleT > 0.72;
+      const cycleSec = resetType === 'rapid-blink' ? 0.34 : BLINK_CYCLE_SEC;
+      const cycleT = ((now / 1000) % cycleSec) / cycleSec;
+      const closing = resetType === 'rapid-blink' ? cycleT > 0.5 : cycleT > 0.72;
       const wave = 0.5 + 0.5 * Math.sin(cycleT * Math.PI * 2);
 
       const baseR = Math.min(w, h) * 0.28;
-      const ringR = pacerActive ? baseR + wave * 18 * dpr : baseR;
+      const ringR = active ? baseR + wave * 18 * dpr : baseR;
 
-      // Ambient halo
       const grad = ctx.createRadialGradient(cx, cy, ringR * 0.2, cx, cy, ringR * 1.4);
-      grad.addColorStop(0, closing ? 'rgba(52, 211, 153, 0.22)' : 'rgba(52, 211, 153, 0.12)');
+      grad.addColorStop(0, closing ? 'rgba(52, 211, 153, 0.25)' : 'rgba(52, 211, 153, 0.12)');
       grad.addColorStop(1, 'rgba(52, 211, 153, 0)');
       ctx.fillStyle = grad;
       ctx.beginPath();
       ctx.arc(cx, cy, ringR * 1.4, 0, Math.PI * 2);
       ctx.fill();
 
-      // Main ring
       ctx.strokeStyle = closing ? '#6ee7b7' : 'rgba(52, 211, 153, 0.45)';
       ctx.lineWidth = Math.max(2, 4 * dpr);
       ctx.beginPath();
       ctx.arc(cx, cy, ringR, 0, Math.PI * 2);
       ctx.stroke();
 
-      // Stylized eyelid ellipse inside the ring
-      const openFactor = pacerActive
-        ? closing
+      const openFactor = active
+        ? resetType === 'rapid-blink'
+          ? closing
+            ? 0.08
+            : 1
+          : closing
           ? Math.max(0.06, 1 - (cycleT - 0.72) / 0.14)
           : cycleT < 0.08
           ? Math.max(0.06, cycleT / 0.08)
@@ -122,14 +175,14 @@ export function CooldownWorkout() {
       ctx.ellipse(cx, cy, baseR * 0.48, baseR * 0.24 * openFactor, 0, 0, Math.PI * 2);
       ctx.stroke();
 
-      if (pacerActive) {
-        const nextLabel = closing ? 'Close Gently' : 'Open & Soften';
-        setBlinkLabel((prev) => (prev === nextLabel ? prev : nextLabel));
+      if (active) {
+        const nextState = resetType === 'rapid-blink' ? 'rapid' : closing ? 'close' : 'open';
+        setBlinkState((prev) => (prev === nextState ? prev : nextState));
 
-        const elapsed = (Date.now() - startedAtRef.current) / 1000;
-        setPacerElapsed(Math.min(PACER_DURATION_SEC, Math.floor(elapsed)));
-        if (elapsed >= PACER_DURATION_SEC) {
-          void completePacer();
+        const eSec = (Date.now() - startedAtRef.current) / 1000;
+        setElapsed(Math.min(targetDurationSec, Math.floor(eSec)));
+        if (eSec >= targetDurationSec) {
+          void completeReset();
         }
       }
 
@@ -141,76 +194,215 @@ export function CooldownWorkout() {
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
     };
-  }, [completePacer, pacerActive]);
+  }, [active, completeReset, resetType, targetDurationSec]);
 
-  const timeLeft = Math.max(0, PACER_DURATION_SEC - pacerElapsed);
+  const timeLeft = Math.max(0, targetDurationSec - elapsed);
+  const steps = t.cooldown.bodyScanSteps;
+  const bodyScanIdx = Math.min(
+    steps.length - 1,
+    Math.floor((elapsed / Math.max(1, BODY_SCAN_SEC)) * steps.length)
+  );
+
+  const pacerLabel = blinkState === 'close' ? t.cooldown.pacerClose : t.cooldown.pacerOpen;
 
   return (
     <WorkoutShell
-      title="20-20-20 & Blink-Rate Recovery"
-      phaseLabel="Cooldown"
+      title={t.cooldown.shellTitle}
+      phaseLabel={t.cooldown.phaseLabel}
       accentColor="#34d399"
-      isRunning={pacerActive}
+      isRunning={active}
+      circuitBanner={circuitBanner}
       hudStats={
         <>
           <span>
-            NEXT BREAK{' '}
+            {t.cooldown.hudNextBreak}{' '}
             <strong className="text-emerald-300">
-              {cooldown.enabled ? formatDuration(secondsUntilBreak) : 'OFF'}
+              {cooldown.enabled ? formatDuration(secondsUntilBreak) : t.common.timerOff}
             </strong>
           </span>
           <span>
-            BLINKS{' '}
+            {t.cooldown.hudBlinks}{' '}
             <strong className="text-white">
-              {cooldown.blinkRemindersEnabled ? `Every ${cooldown.blinkIntervalSec}s` : 'OFF'}
+              {cooldown.blinkRemindersEnabled
+                ? t.cooldown.everySec(cooldown.blinkIntervalSec)
+                : t.common.timerOff}
             </strong>
           </span>
         </>
       }
     >
+      {active && resetType === 'palming' && (
+        <div
+          className="fixed inset-0 z-50 flex cursor-pointer flex-col items-center justify-center bg-black text-center"
+          onClick={() => setActive(false)}
+          role="dialog"
+          aria-label={t.cooldown.tabs.palming}
+        >
+          <p className="text-xs uppercase tracking-widest text-zinc-800">
+            {t.cooldown.palmingOverlayCue}
+          </p>
+          <p className="mt-4 font-mono text-2xl text-zinc-800">{formatDuration(timeLeft)}</p>
+          <p className="mt-6 text-[11px] text-zinc-900">{t.cooldown.palmingOverlayExit}</p>
+        </div>
+      )}
+
       <div
         className="flex h-full w-full items-center justify-center px-6 pt-16 pb-8"
         style={{ backgroundColor: ambientHex }}
       >
         <div className="grid w-full max-w-5xl grid-cols-1 gap-6 lg:grid-cols-2">
-          {/* Left: Guided Blink Pacer */}
           <div className="flex flex-col items-center justify-between rounded-2xl border border-white/10 bg-[#111419]/90 p-6">
-            <div className="text-center">
-              <p className="text-xs font-semibold uppercase tracking-widest text-emerald-400">
-                Guided Blink-Rate Pacer · 15 / min
-              </p>
-              <h2 className="mt-1 text-xl font-semibold text-white">
-                {pacerActive ? blinkLabel : 'Tear-Film Reset (60s)'}
-              </h2>
-              <p className="mt-1 text-xs text-zinc-400">
-                Follow the ring with soft, complete blinks — no squeezing.
-              </p>
+            <div className="w-full">
+              <div className="mb-4 grid grid-cols-4 gap-1.5">
+                {([
+                  { id: 'pacer', Icon: Eye },
+                  { id: 'rapid-blink', Icon: Zap },
+                  { id: 'palming', Icon: Moon },
+                  { id: 'body-scan', Icon: Sparkles },
+                ] as { id: CooldownResetType; Icon: React.ComponentType<{ className?: string }> }[]).map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => {
+                      setActive(false);
+                      setSavedNotice(false);
+                      setResetType(tab.id);
+                    }}
+                    className={`flex flex-col items-center gap-1 rounded-xl border py-2 text-[11px] font-medium transition ${
+                      resetType === tab.id
+                        ? 'border-emerald-400/60 bg-emerald-500/15 text-emerald-200'
+                        : 'border-white/10 bg-black/30 text-zinc-400 hover:bg-white/5'
+                    }`}
+                  >
+                    <tab.Icon className="h-3.5 w-3.5" />
+                    {t.cooldown.tabs[tab.id]}
+                  </button>
+                ))}
+              </div>
+
+              <div className="text-center">
+                {resetType === 'pacer' && (
+                  <>
+                    <p className="text-xs font-semibold uppercase tracking-widest text-emerald-400">
+                      {t.cooldown.pacerKicker}
+                    </p>
+                    <h2 className="mt-1 text-xl font-semibold text-white">
+                      {active ? pacerLabel : t.cooldown.pacerIdle}
+                    </h2>
+                    <p className="mt-1 text-xs text-zinc-400">{t.cooldown.pacerDesc}</p>
+                  </>
+                )}
+                {resetType === 'rapid-blink' && (
+                  <>
+                    <p className="text-xs font-semibold uppercase tracking-widest text-emerald-400">
+                      {t.cooldown.rapidKicker}
+                    </p>
+                    <h2 className="mt-1 text-xl font-semibold text-white">
+                      {active ? t.cooldown.rapidActive : t.cooldown.rapidIdle}
+                    </h2>
+                    <p className="mt-1 text-xs text-zinc-400">{t.cooldown.rapidDesc}</p>
+                  </>
+                )}
+                {resetType === 'palming' && (
+                  <>
+                    <p className="text-xs font-semibold uppercase tracking-widest text-emerald-400">
+                      {t.cooldown.palmingKicker}
+                    </p>
+                    <h2 className="mt-1 text-xl font-semibold text-white">
+                      {t.cooldown.palmingTitle(palmingSec)}
+                    </h2>
+                    <p className="mt-1 text-xs text-zinc-400">{t.cooldown.palmingDesc}</p>
+                    <div className="mt-3 flex justify-center gap-2">
+                      {([30, 60] as const).map((s) => (
+                        <button
+                          key={s}
+                          type="button"
+                          onClick={() => setPalmingSec(s)}
+                          className={`rounded-lg border px-3 py-1 font-mono text-xs ${
+                            palmingSec === s
+                              ? 'border-emerald-400/60 bg-emerald-500/15 text-emerald-200'
+                              : 'border-white/10 bg-black/30 text-zinc-400'
+                          }`}
+                        >
+                          {s}s
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
+                {resetType === 'body-scan' && (
+                  <>
+                    <p className="text-xs font-semibold uppercase tracking-widest text-emerald-400">
+                      {t.cooldown.bodyScanKicker}
+                    </p>
+                    <h2 className="mt-1 text-xl font-semibold text-white">
+                      {active ? steps[bodyScanIdx].label : t.cooldown.bodyScanIdle}
+                    </h2>
+                    <p className="mt-1 text-xs text-zinc-400">{t.cooldown.bodyScanDesc}</p>
+                  </>
+                )}
+              </div>
             </div>
 
-            <div className="relative my-4 h-56 w-full">
-              <canvas ref={canvasRef} className="h-full w-full" />
-              {pacerActive && (
-                <span className="pointer-events-none absolute bottom-1 left-1/2 -translate-x-1/2 font-mono text-xs text-emerald-300">
-                  {formatDuration(timeLeft)} left
-                </span>
-              )}
-            </div>
+            {resetType === 'pacer' || resetType === 'rapid-blink' ? (
+              <div className="relative my-4 h-48 w-full">
+                <canvas ref={canvasRef} className="h-full w-full" />
+                {active && (
+                  <span className="pointer-events-none absolute bottom-1 left-1/2 -translate-x-1/2 font-mono text-xs text-emerald-300">
+                    {formatDuration(timeLeft)} {t.common.left}
+                  </span>
+                )}
+              </div>
+            ) : resetType === 'body-scan' ? (
+              <div className="my-5 w-full space-y-2">
+                {steps.map((step, i) => (
+                  <div
+                    key={step.label}
+                    className={`rounded-xl border px-3.5 py-2.5 text-left text-xs transition ${
+                      active && bodyScanIdx === i
+                        ? 'border-emerald-400/60 bg-emerald-500/15 text-emerald-100'
+                        : 'border-white/8 bg-black/25 text-zinc-400'
+                    }`}
+                  >
+                    <span className="font-semibold">
+                      {i + 1}. {step.label}:
+                    </span>{' '}
+                    {step.cue}
+                  </div>
+                ))}
+                {active && (
+                  <p className="text-center font-mono text-xs text-emerald-300">
+                    {t.common.remaining(formatDuration(timeLeft))}
+                  </p>
+                )}
+              </div>
+            ) : (
+              <div className="my-8 flex h-28 w-28 items-center justify-center rounded-full border border-emerald-400/30 bg-black text-emerald-300/70">
+                <Moon className="h-10 w-10" />
+              </div>
+            )}
 
             <div className="flex w-full flex-wrap justify-center gap-2.5">
               <button
                 type="button"
-                onClick={startPacer}
+                onClick={startReset}
                 className="flex items-center gap-2 rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400"
               >
-                {pacerActive ? (
+                {active ? (
                   <>
                     <RotateCcw className="h-4 w-4" />
-                    Restart 60s Pacer
+                    {t.common.restart}
                   </>
                 ) : (
                   <>
                     <Play className="h-4 w-4 fill-current" />
-                    Start 60s Blink Pacer
+                    {resetType === 'palming'
+                      ? t.cooldown.startBlackout
+                      : resetType === 'rapid-blink'
+                      ? t.cooldown.startFlush
+                      : resetType === 'body-scan'
+                      ? t.cooldown.startScan
+                      : t.cooldown.startPacer}
                   </>
                 )}
               </button>
@@ -220,18 +412,24 @@ export function CooldownWorkout() {
                 className="flex items-center gap-2 rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-4 py-2.5 text-sm font-medium text-emerald-300 transition hover:bg-emerald-500/20"
               >
                 <Eye className="h-4 w-4" />
-                Start 20s Break Now
+                {t.cooldown.farGazeNow}
               </button>
+              {onCircuitNext && (
+                <button
+                  type="button"
+                  onClick={onCircuitNext}
+                  className="rounded-xl bg-sky-500 px-4 py-2.5 text-sm font-semibold text-zinc-950 hover:bg-sky-400"
+                >
+                  {t.common.nextStation}
+                </button>
+              )}
             </div>
 
             {savedNotice && (
-              <p className="mt-3 text-xs font-medium text-emerald-300">
-                Cooldown session logged to today&apos;s streak.
-              </p>
+              <p className="mt-3 text-xs font-medium text-emerald-300">{t.cooldown.resetLogged}</p>
             )}
           </div>
 
-          {/* Right: 20-20-20 Background Timer & Reminder Settings */}
           <div className="flex flex-col justify-between rounded-2xl border border-white/10 bg-[#111419]/90 p-6">
             <div>
               <div className="mb-5 flex items-center gap-3">
@@ -239,10 +437,8 @@ export function CooldownWorkout() {
                   <Timer className="h-5 w-5" />
                 </div>
                 <div>
-                  <h2 className="text-lg font-semibold text-white">20-20-20 Background Timer</h2>
-                  <p className="text-xs text-zinc-400">
-                    Automatically dims your screen while VisionGym is open.
-                  </p>
+                  <h2 className="text-lg font-semibold text-white">{t.cooldown.timerTitle}</h2>
+                  <p className="text-xs text-zinc-400">{t.cooldown.timerDesc}</p>
                 </div>
               </div>
 
@@ -250,12 +446,12 @@ export function CooldownWorkout() {
                 <label className="flex cursor-pointer items-center justify-between rounded-xl border border-white/10 bg-black/30 p-3.5">
                   <div>
                     <span className="block text-sm font-medium text-zinc-100">
-                      Enable 20-20-20 Break Overlay
+                      {t.cooldown.enableOverlay}
                     </span>
                     <span className="text-xs text-zinc-500">
                       {cooldown.enabled
-                        ? `Next dimming break in ${formatDuration(secondsUntilBreak)}`
-                        : 'Timer paused'}
+                        ? t.cooldown.nextBreakIn(formatDuration(secondsUntilBreak))
+                        : t.cooldown.timerPaused}
                     </span>
                   </div>
                   <input
@@ -270,7 +466,7 @@ export function CooldownWorkout() {
 
                 <div className="grid grid-cols-2 gap-3">
                   <label className="block rounded-xl border border-white/10 bg-black/30 p-3">
-                    <span className="block text-xs text-zinc-400">Interval (minutes)</span>
+                    <span className="block text-xs text-zinc-400">{t.cooldown.intervalMin}</span>
                     <input
                       type="number"
                       min="1"
@@ -287,7 +483,7 @@ export function CooldownWorkout() {
                   </label>
 
                   <label className="block rounded-xl border border-white/10 bg-black/30 p-3">
-                    <span className="block text-xs text-zinc-400">Break Length (sec)</span>
+                    <span className="block text-xs text-zinc-400">{t.cooldown.breakLenSec}</span>
                     <input
                       type="number"
                       min="5"
@@ -309,11 +505,9 @@ export function CooldownWorkout() {
                     <Bell className="mt-0.5 h-4 w-4 text-emerald-400" />
                     <div>
                       <span className="block text-sm font-medium text-zinc-100">
-                        Active-Set Blink Reminders
+                        {t.cooldown.activeReminders}
                       </span>
-                      <span className="text-xs text-zinc-500">
-                        Gentle top-pill cue during Cardio, Flow, Awareness & Strength.
-                      </span>
+                      <span className="text-xs text-zinc-500">{t.cooldown.activeRemindersDesc}</span>
                     </div>
                   </div>
                   <input
@@ -331,7 +525,7 @@ export function CooldownWorkout() {
 
                 <div className="rounded-xl border border-white/10 bg-black/30 p-3.5">
                   <div className="mb-1.5 flex justify-between text-xs">
-                    <span className="text-zinc-300">Blink Cue Interval</span>
+                    <span className="text-zinc-300">{t.cooldown.blinkInterval}</span>
                     <span className="font-mono text-emerald-300">
                       {cooldown.blinkIntervalSec}s
                     </span>
@@ -354,10 +548,7 @@ export function CooldownWorkout() {
               </div>
             </div>
 
-            <p className="mt-4 text-[11px] text-zinc-500">
-              Tip: During 20-second breaks, focus on the furthest visible landmark rather than
-              checking a phone — near-work swaps keep ciliary tone locked.
-            </p>
+            <p className="mt-4 text-[11px] text-zinc-500">{t.cooldown.safetyNote}</p>
           </div>
         </div>
       </div>

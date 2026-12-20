@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Infinity as InfinityIcon, Play, RotateCcw, Waves } from 'lucide-react';
+import { Circle, Infinity as InfinityIcon, Play, RotateCcw, Waves } from 'lucide-react';
 import { WorkoutShell } from '@/components/WorkoutShell';
+import { ComfortRating } from '@/components/ComfortRating';
 import { useVisionGym } from '@/context/VisionGymContext';
 import { degToPx } from '@/lib/calibration';
 import { formatDuration } from '@/lib/routine';
@@ -10,41 +11,82 @@ import type { PursuitPathType } from '@/lib/types';
 
 type Phase = 'setup' | 'running' | 'summary';
 
+const BIG_H_POINTS: [number, number][] = [
+  [0, 0],
+  [1, 0],
+  [1, -1],
+  [1, 1],
+  [1, 0],
+  [-1, 0],
+  [-1, -1],
+  [-1, 1],
+  [-1, 0],
+  [0, 0],
+];
+
 function samplePath(pathType: PursuitPathType, u: number, rx: number, ry: number): [number, number] {
   switch (pathType) {
     case 'sinusoidal': {
-      // Smooth full-width horizontal sweep (back and forth) with gentle vertical wave
       const x = rx * Math.sin(u);
       const y = ry * 0.7 * Math.sin(u * 2);
       return [x, y];
     }
     case 'figure8': {
-      // Lemniscate-style wide figure-8
       const x = rx * Math.sin(u);
       const y = ry * Math.sin(u * 2);
       return [x, y];
     }
     case 'lissajous': {
-      // Harmonious 3:2 wide Lissajous curve
       const x = rx * Math.sin(u * 1.0);
       const y = ry * Math.sin(u * 1.5 + Math.PI / 4);
       return [x, y];
     }
+    case 'circle': {
+      const x = rx * 0.85 * Math.cos(u);
+      const y = ry * Math.sin(u);
+      return [x, y];
+    }
+    case 'bigH': {
+      const segCount = BIG_H_POINTS.length - 1;
+      const wrapped = ((u % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+      const scaled = (wrapped / (Math.PI * 2)) * segCount;
+      const idx = Math.min(segCount - 1, Math.floor(scaled));
+      const frac = scaled - idx;
+      const [x0, y0] = BIG_H_POINTS[idx];
+      const [x1, y1] = BIG_H_POINTS[idx + 1];
+      return [
+        rx * 0.92 * (x0 + (x1 - x0) * frac),
+        ry * 0.95 * (y0 + (y1 - y0) * frac),
+      ];
+    }
   }
 }
 
-export function FlowWorkout() {
-  const { ppd, ambientHex, logSession, setWorkoutActive } = useVisionGym();
+export interface FlowWorkoutProps {
+  circuitBanner?: React.ReactNode;
+  defaultDurationSec?: number;
+  onCircuitNext?: () => void;
+}
+
+export function FlowWorkout({
+  circuitBanner,
+  defaultDurationSec = 60,
+  onCircuitNext,
+}: FlowWorkoutProps = {}) {
+  const { t, ppd, ambientHex, logSession, setWorkoutActive } = useVisionGym();
 
   const [pathType, setPathType] = useState<PursuitPathType>('sinusoidal');
   const [angularSpeedDegPerSec, setAngularSpeedDegPerSec] = useState<number>(28);
-  const [durationSec, setDurationSec] = useState<number>(60);
+  const [durationSec, setDurationSec] = useState<number>(defaultDurationSec);
   const [showTrail, setShowTrail] = useState<boolean>(true);
+  const [preComfort, setPreComfort] = useState<number | undefined>(undefined);
+  const [postComfort, setPostComfort] = useState<number | undefined>(undefined);
 
   const [phase, setPhase] = useState<Phase>('setup');
   const [configOpen, setConfigOpen] = useState(false);
   const [elapsedSec, setElapsedSec] = useState(0);
   const [savedFlag, setSavedFlag] = useState(false);
+  const [sessionId, setSessionId] = useState('');
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const startedAtRef = useRef<number>(0);
@@ -58,24 +100,43 @@ export function FlowWorkout() {
     return () => setWorkoutActive(false);
   }, [phase, setWorkoutActive]);
 
+  const persistSession = useCallback(
+    async (id: string, postScore?: number) => {
+      await logSession({
+        id,
+        module: 'flow',
+        startedAt: new Date(startedAtRef.current).toISOString(),
+        durationSec,
+        reps: 1,
+        sets: 1,
+        summary: {
+          pathType,
+          angularSpeedDegPerSec,
+          preComfort,
+          postComfort: postScore,
+        },
+      });
+      setSavedFlag(true);
+    },
+    [angularSpeedDegPerSec, durationSec, logSession, pathType, preComfort]
+  );
+
   const finishSet = useCallback(async () => {
     if (finishedRef.current) return;
     finishedRef.current = true;
     setPhase('summary');
-    await logSession({
-      id: `flow-${Date.now()}`,
-      module: 'flow',
-      startedAt: new Date(startedAtRef.current).toISOString(),
-      durationSec,
-      reps: 1,
-      sets: 1,
-      summary: {
-        pathType,
-        angularSpeedDegPerSec,
-      },
-    });
-    setSavedFlag(true);
-  }, [angularSpeedDegPerSec, durationSec, logSession, pathType]);
+    const id = `flow-${Date.now()}`;
+    setSessionId(id);
+    await persistSession(id, postComfort);
+  }, [persistSession, postComfort]);
+
+  const handlePostComfort = useCallback(
+    (rating: number) => {
+      setPostComfort(rating);
+      if (sessionId) void persistSession(sessionId, rating);
+    },
+    [persistSession, sessionId]
+  );
 
   const startSet = useCallback(() => {
     paramURef.current = 0;
@@ -84,12 +145,13 @@ export function FlowWorkout() {
     finishedRef.current = false;
     setElapsedSec(0);
     setSavedFlag(false);
+    setPostComfort(undefined);
+    setSessionId('');
     setConfigOpen(false);
     startedAtRef.current = Date.now();
     setPhase('running');
   }, []);
 
-  // Frame-locked smooth pursuit canvas animation with arc-length-normalized speed
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -124,29 +186,34 @@ export function FlowWorkout() {
       lastFrameRef.current = now;
 
       const rx = w * 0.44;
-      const ry = Math.min(h * 0.30, 260 * dpr);
+      const ry = Math.min(h * 0.32, 280 * dpr);
 
-      // Clear background
       ctx.fillStyle = ambientHex;
       ctx.fillRect(0, 0, w, h);
 
-      // Subtle guide track curve across full 32:9 span
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.11)';
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.12)';
       ctx.lineWidth = Math.max(1.5, 1.5 * dpr);
       ctx.beginPath();
-      const steps = 220;
-      const maxU = pathType === 'lissajous' ? Math.PI * 4 : Math.PI * 2;
-      for (let i = 0; i <= steps; i++) {
-        const u = (i / steps) * maxU;
-        const [px, py] = samplePath(pathType, u, rx, ry);
-        if (i === 0) ctx.moveTo(cx + px, cy + py);
-        else ctx.lineTo(cx + px, cy + py);
+      if (pathType === 'bigH') {
+        BIG_H_POINTS.forEach(([px, py], idx) => {
+          const sx = cx + rx * 0.92 * px;
+          const sy = cy + ry * 0.95 * py;
+          if (idx === 0) ctx.moveTo(sx, sy);
+          else ctx.lineTo(sx, sy);
+        });
+      } else {
+        const steps = 220;
+        const maxU = pathType === 'lissajous' ? Math.PI * 4 : Math.PI * 2;
+        for (let i = 0; i <= steps; i++) {
+          const u = (i / steps) * maxU;
+          const [px, py] = samplePath(pathType, u, rx, ry);
+          if (i === 0) ctx.moveTo(cx + px, cy + py);
+          else ctx.lineTo(cx + px, cy + py);
+        }
       }
       ctx.stroke();
 
-      // Advance position at constant physical angular speed (deg/s -> physical px/s)
       const desiredSpeedPx = degToPx(angularSpeedDegPerSec, ppd);
-      // Cap speed sensibly on smaller viewports so motion remains trackable
       const speedPx = Math.min(desiredSpeedPx, w * 0.95);
 
       if (phase === 'running' || phase === 'setup') {
@@ -180,7 +247,6 @@ export function FlowWorkout() {
         }
       }
 
-      // Draw crisp pursuit target orb
       const radius = Math.max(10 * dpr, Math.min(26 * dpr, degToPx(0.45, ppd)));
       const glow = ctx.createRadialGradient(tx, ty, radius * 0.2, tx, ty, radius * 2.4);
       glow.addColorStop(0, 'rgba(56, 189, 248, 0.45)');
@@ -195,13 +261,11 @@ export function FlowWorkout() {
       ctx.arc(tx, ty, radius, 0, Math.PI * 2);
       ctx.fill();
 
-      // Tiny inner fixation dot for foveal lock
       ctx.fillStyle = '#07111a';
       ctx.beginPath();
       ctx.arc(tx, ty, Math.max(2.5 * dpr, radius * 0.24), 0, Math.PI * 2);
       ctx.fill();
 
-      // Check elapsed time during running phase
       if (phase === 'running') {
         const elapsed = (Date.now() - startedAtRef.current) / 1000;
         if (Math.floor(elapsed) !== Math.floor(elapsed - dt)) {
@@ -226,29 +290,30 @@ export function FlowWorkout() {
 
   return (
     <WorkoutShell
-      title="Full-Span Smooth Pursuit"
-      phaseLabel="Flow"
+      title={t.flow.shellTitle}
+      phaseLabel={t.flow.phaseLabel}
       accentColor="#38bdf8"
       isRunning={phase === 'running'}
       configOpen={configOpen}
       onToggleConfig={phase === 'running' ? () => setConfigOpen((o) => !o) : undefined}
+      enableWebcamMirror
+      circuitBanner={circuitBanner}
       hudStats={
         <>
           <span>
-            TIME <strong className="text-white">{formatDuration(timeLeft)}</strong>
+            {t.flow.hudTime} <strong className="text-white">{formatDuration(timeLeft)}</strong>
           </span>
           <span>
-            PATH <strong className="text-sky-300 uppercase">{pathType}</strong>
+            {t.flow.hudPath} <strong className="text-sky-300">{t.flow.paths[pathType]}</strong>
           </span>
           <span>
-            SPEED <strong className="text-white">{angularSpeedDegPerSec}°/s</strong>
+            {t.flow.hudSpeed} <strong className="text-white">{angularSpeedDegPerSec}°/s</strong>
           </span>
         </>
       }
     >
       <canvas ref={canvasRef} className="block h-full w-full" />
 
-      {/* Setup / Live Config Modal */}
       {(phase === 'setup' || configOpen) && (
         <div className="fixed inset-0 z-20 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs">
           <div className="w-full max-w-lg rounded-2xl border border-white/12 bg-[#12151c]/95 p-6 shadow-2xl">
@@ -257,35 +322,36 @@ export function FlowWorkout() {
                 <Waves className="h-5 w-5" />
               </div>
               <div>
-                <h2 className="text-lg font-semibold">Full-Span Smooth Pursuit</h2>
-                <p className="text-xs text-zinc-400">
-                  Keep your head still and lock smoothly onto the moving center dot across the
-                  entire 32:9 horizon.
-                </p>
+                <h2 className="text-lg font-semibold">{t.flow.setupTitle}</h2>
+                <p className="text-xs text-zinc-400">{t.flow.setupDesc}</p>
               </div>
             </div>
 
             <div className="space-y-4">
               <div>
-                <span className="mb-1.5 block text-xs font-medium text-zinc-300">Track Path</span>
-                <div className="grid grid-cols-3 gap-2">
+                <span className="mb-1.5 block text-xs font-medium text-zinc-300">
+                  {t.flow.trackPath}
+                </span>
+                <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
                   {([
-                    { id: 'sinusoidal', label: 'Sinusoidal' },
-                    { id: 'figure8', label: 'Figure-8' },
-                    { id: 'lissajous', label: 'Lissajous' },
-                  ] as { id: PursuitPathType; label: string }[]).map((opt) => (
+                    { id: 'sinusoidal', Icon: Waves },
+                    { id: 'figure8', Icon: InfinityIcon },
+                    { id: 'lissajous', Icon: InfinityIcon },
+                    { id: 'bigH', Icon: Waves },
+                    { id: 'circle', Icon: Circle },
+                  ] as { id: PursuitPathType; Icon: React.ComponentType<{ className?: string }> }[]).map((opt) => (
                     <button
                       key={opt.id}
                       type="button"
                       onClick={() => setPathType(opt.id)}
-                      className={`flex flex-col items-center gap-1 rounded-xl border px-3 py-2.5 text-xs font-medium transition ${
+                      className={`flex flex-col items-center gap-1 rounded-xl border px-2 py-2.5 text-[11px] font-medium transition ${
                         pathType === opt.id
                           ? 'border-sky-400/60 bg-sky-500/15 text-sky-200'
                           : 'border-white/10 bg-black/30 text-zinc-400 hover:bg-white/5'
                       }`}
                     >
-                      <InfinityIcon className="h-4 w-4 opacity-70" />
-                      {opt.label}
+                      <opt.Icon className="h-3.5 w-3.5 opacity-75" />
+                      {t.flow.paths[opt.id]}
                     </button>
                   ))}
                 </div>
@@ -293,7 +359,7 @@ export function FlowWorkout() {
 
               <div>
                 <div className="mb-1 flex justify-between text-xs">
-                  <span className="font-medium text-zinc-300">Angular Speed</span>
+                  <span className="font-medium text-zinc-300">{t.flow.angularSpeed}</span>
                   <span className="font-mono text-sky-300">{angularSpeedDegPerSec} deg/s</span>
                 </div>
                 <input
@@ -306,15 +372,17 @@ export function FlowWorkout() {
                   className="w-full"
                 />
                 <div className="mt-1 flex justify-between text-[10px] text-zinc-500">
-                  <span>10°/s (Easy)</span>
-                  <span>30°/s (Athletic)</span>
-                  <span>60°/s (Sprint)</span>
+                  <span>{t.flow.speedEasy}</span>
+                  <span>{t.flow.speedAthletic}</span>
+                  <span>{t.flow.speedSprint}</span>
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <span className="mb-1.5 block text-xs font-medium text-zinc-300">Duration</span>
+                  <span className="mb-1.5 block text-xs font-medium text-zinc-300">
+                    {t.flow.duration}
+                  </span>
                   <div className="flex gap-1.5">
                     {[60, 90, 120].map((s) => (
                       <button
@@ -334,7 +402,7 @@ export function FlowWorkout() {
                 </div>
 
                 <label className="flex cursor-pointer items-center justify-between rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-xs">
-                  <span className="font-medium text-zinc-300">Subtle Trail</span>
+                  <span className="font-medium text-zinc-300">{t.flow.subtleTrail}</span>
                   <input
                     type="checkbox"
                     checked={showTrail}
@@ -343,6 +411,14 @@ export function FlowWorkout() {
                   />
                 </label>
               </div>
+
+              {phase === 'setup' && (
+                <ComfortRating
+                  label={t.common.preComfortLabel}
+                  value={preComfort}
+                  onChange={setPreComfort}
+                />
+              )}
             </div>
 
             <div className="mt-6 flex justify-end gap-2">
@@ -352,7 +428,7 @@ export function FlowWorkout() {
                   onClick={() => setConfigOpen(false)}
                   className="rounded-xl border border-white/10 px-4 py-2 text-sm text-zinc-300 hover:bg-white/5"
                 >
-                  Resume
+                  {t.common.resume}
                 </button>
               )}
               <button
@@ -361,52 +437,70 @@ export function FlowWorkout() {
                 className="flex items-center gap-2 rounded-xl bg-sky-500 px-5 py-2.5 text-sm font-semibold text-zinc-950 transition hover:bg-sky-400"
               >
                 <Play className="h-4 w-4 fill-current" />
-                {phase === 'running' ? 'Restart Flow' : 'Start Flow Set'}
+                {phase === 'running' ? t.flow.restartBtn : t.flow.startBtn}
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Subtle bottom timer when active */}
       {phase === 'running' && !configOpen && (
         <div className="pointer-events-none fixed inset-x-0 bottom-5 z-20 flex justify-center">
           <div className="flex items-center gap-3 rounded-full border border-white/10 bg-black/55 px-4 py-1.5 font-mono text-xs text-zinc-300 backdrop-blur-md">
-            <span>{formatDuration(timeLeft)} remaining</span>
+            <span>{t.common.keepHeadStill}</span>
+            <span className="text-zinc-600">·</span>
+            <span>{t.common.remaining(formatDuration(timeLeft))}</span>
             <span className="text-zinc-600">·</span>
             <span className="text-sky-300">{angularSpeedDegPerSec}°/s</span>
           </div>
         </div>
       )}
 
-      {/* Summary Overlay */}
       {phase === 'summary' && (
         <div className="fixed inset-0 z-20 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-2xl border border-white/12 bg-[#12151c] p-6 shadow-2xl">
             <p className="text-xs font-semibold uppercase tracking-widest text-sky-400">
-              Flow Set Complete {savedFlag ? '· Saved' : ''}
+              {t.flow.summaryKicker} {savedFlag ? `· ${t.common.saved}` : ''}
             </p>
-            <h2 className="mt-1 text-2xl font-bold text-white">Smooth Pursuit Logged</h2>
+            <h2 className="mt-1 text-2xl font-bold text-white">{t.flow.summaryTitle}</h2>
             <p className="mt-2 text-sm text-zinc-400">
-              Tracked edge-to-edge on the <strong className="text-white">{pathType}</strong> path
-              for {durationSec}s at <strong className="text-sky-300">{angularSpeedDegPerSec}°/s</strong>.
+              {t.flow.summaryDesc(t.flow.paths[pathType], durationSec, angularSpeedDegPerSec)}
             </p>
+
+            <div className="mt-4">
+              <ComfortRating
+                label={t.common.postComfortLabel}
+                value={postComfort}
+                onChange={handlePostComfort}
+              />
+            </div>
+
             <div className="mt-6 flex gap-2">
               <button
                 type="button"
                 onClick={() => setPhase('setup')}
                 className="flex-1 rounded-xl border border-white/12 py-2.5 text-sm font-medium text-zinc-300 hover:bg-white/5"
               >
-                Change Path
+                {t.flow.changePath}
               </button>
-              <button
-                type="button"
-                onClick={startSet}
-                className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-sky-500 py-2.5 text-sm font-semibold text-zinc-950 hover:bg-sky-400"
-              >
-                <RotateCcw className="h-4 w-4" />
-                Run Again
-              </button>
+              {onCircuitNext ? (
+                <button
+                  type="button"
+                  onClick={onCircuitNext}
+                  className="flex-1 rounded-xl bg-sky-500 py-2.5 text-sm font-semibold text-zinc-950 hover:bg-sky-400"
+                >
+                  {t.common.nextStation}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={startSet}
+                  className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-sky-500 py-2.5 text-sm font-semibold text-zinc-950 hover:bg-sky-400"
+                >
+                  <RotateCcw className="h-4 w-4" />
+                  {t.common.runAgain}
+                </button>
+              )}
             </div>
           </div>
         </div>

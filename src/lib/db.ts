@@ -2,6 +2,7 @@ import type {
   CalibrationSettings,
   ContrastThresholdRecord,
   CooldownSettings,
+  Locale,
   WorkoutSession,
 } from './types';
 import { DEFAULT_CALIBRATION } from './calibration';
@@ -111,6 +112,19 @@ export async function getCooldownSettings(): Promise<CooldownSettings> {
   } catch {
     return DEFAULT_COOLDOWN;
   }
+}
+
+export async function getLocale(): Promise<Locale> {
+  try {
+    const saved = await getSetting<Locale>('locale');
+    return saved === 'zh' ? 'zh' : 'en';
+  } catch {
+    return 'en';
+  }
+}
+
+export async function saveLocale(locale: Locale): Promise<void> {
+  await setSetting('locale', locale);
 }
 
 export async function saveCooldownSettings(settings: CooldownSettings): Promise<void> {

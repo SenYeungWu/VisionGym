@@ -15,6 +15,7 @@ const CPD_OPTIONS = [3, 6, 12] as const;
 
 export function StrengthWorkout() {
   const {
+    t,
     calibration,
     ppd,
     ambientHex,
@@ -304,8 +305,8 @@ export function StrengthWorkout() {
 
   return (
     <WorkoutShell
-      title="Adaptive Gabor Contrast"
-      phaseLabel="Strength"
+      title={t.strength.shellTitle}
+      phaseLabel={t.strength.phaseLabel}
       accentColor="#fbbf24"
       isRunning={phase === 'running'}
       configOpen={configOpen}
@@ -313,27 +314,27 @@ export function StrengthWorkout() {
       hudStats={
         <>
           <span>
-            CPD <strong className="text-amber-300">{spatialFrequencyCpd}</strong>
+            {t.strength.hudCpd} <strong className="text-amber-300">{spatialFrequencyCpd}</strong>
           </span>
           <span>
-            CONTRAST <strong className="text-white">{(currentContrast * 100).toFixed(1)}%</strong>
+            {t.strength.hudContrast}{' '}
+            <strong className="text-white">{(currentContrast * 100).toFixed(1)}%</strong>
           </span>
           <span>
-            REV <strong className="text-emerald-300">{reversals}</strong>/8
+            {t.strength.hudRev} <strong className="text-emerald-300">{reversals}</strong>/8
           </span>
           <span>
-            TRIAL <strong className="text-white">{trialCount}</strong>
+            {t.strength.hudTrial} <strong className="text-white">{trialCount}</strong>
           </span>
         </>
       }
     >
       <canvas ref={canvasRef} className="block h-full w-full" />
 
-      {/* Live Staircase Convergence Sparkline (bottom-right) */}
       {phase === 'running' && (
         <div className="pointer-events-none fixed bottom-5 right-5 z-20 rounded-xl border border-white/10 bg-black/70 p-3 backdrop-blur-md">
           <div className="mb-1 flex items-center justify-between gap-4 text-[10px] uppercase tracking-wider text-zinc-400">
-            <span>3-Down / 1-Up Staircase</span>
+            <span>{t.strength.staircaseLabel}</span>
             <span className="font-mono text-amber-300">{(currentContrast * 100).toFixed(1)}%</span>
           </div>
           <svg width="180" height="48" className="overflow-visible">
@@ -354,28 +355,23 @@ export function StrengthWorkout() {
                 lastResult === 'correct' ? 'text-emerald-300' : 'text-rose-300'
               }`}
             >
-              {lastResult === 'correct' ? 'HIT' : 'MISS'} · Reversals: {reversals}/8
+              {lastResult === 'correct' ? t.strength.hit : t.strength.miss} ·{' '}
+              {t.strength.reversalsCount(reversals)}
             </p>
           )}
         </div>
       )}
 
-      {/* Key hint bottom-left/center */}
       {phase === 'running' && !configOpen && (
         <div className="pointer-events-none fixed bottom-5 left-1/2 z-20 -translate-x-1/2">
           <div className="flex items-center gap-3 rounded-full border border-white/10 bg-black/65 px-4 py-1.5 text-xs text-zinc-300 backdrop-blur-md">
-            <span>
-              <strong className="text-white">←</strong> Tilted Left ( \ )
-            </span>
+            <span>{t.strength.tiltLeft}</span>
             <span className="text-zinc-600">·</span>
-            <span>
-              <strong className="text-white">→</strong> Tilted Right ( / )
-            </span>
+            <span>{t.strength.tiltRight}</span>
           </div>
         </div>
       )}
 
-      {/* Setup Modal */}
       {(phase === 'setup' || configOpen) && (
         <div className="fixed inset-0 z-20 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs">
           <div className="w-full max-w-lg rounded-2xl border border-white/12 bg-[#12151c]/95 p-6 shadow-2xl">
@@ -384,21 +380,19 @@ export function StrengthWorkout() {
                 <Dumbbell className="h-5 w-5" />
               </div>
               <div>
-                <h2 className="text-lg font-semibold">Adaptive Gabor Patch Contrast</h2>
-                <p className="text-xs text-zinc-400">
-                  3-down / 1-up staircase converges at your ~79.4% contrast threshold.
-                </p>
+                <h2 className="text-lg font-semibold">{t.strength.setupTitle}</h2>
+                <p className="text-xs text-zinc-400">{t.strength.setupDesc}</p>
               </div>
             </div>
 
             <div className="space-y-4">
               <div>
                 <div className="mb-1.5 flex items-center justify-between text-xs">
-                  <span className="font-medium text-zinc-300">Spatial Frequency (CPD)</span>
+                  <span className="font-medium text-zinc-300">{t.strength.spatialFreq}</span>
                   <span className="font-mono text-zinc-400">
-                    {wavelengthPx.toFixed(1)} px/cycle ·{' '}
+                    {wavelengthPx.toFixed(1)} {t.strength.pxPerCycle} ·{' '}
                     <span className={nyquistOk ? 'text-emerald-300' : 'text-rose-300'}>
-                      {nyquistOk ? 'Nyquist OK' : 'Aliasing risk'}
+                      {nyquistOk ? t.strength.nyquistOk : t.strength.aliasingRisk}
                     </span>
                   </span>
                 </div>
@@ -424,10 +418,10 @@ export function StrengthWorkout() {
                 <div>
                   <span className="flex items-center gap-1.5 text-xs font-semibold text-amber-200">
                     <Sparkles className="h-3.5 w-3.5" />
-                    Lateral Masking (Flankers)
+                    {t.strength.flankersTitle}
                   </span>
                   <span className="mt-0.5 block text-[11px] text-zinc-400">
-                    Places two collinear high-contrast flanker Gabors around the target.
+                    {t.strength.flankersDesc}
                   </span>
                 </div>
                 <input
@@ -441,8 +435,10 @@ export function StrengthWorkout() {
               <div className="grid grid-cols-2 gap-3">
                 <label className="flex cursor-pointer items-center justify-between rounded-xl border border-white/10 bg-black/30 px-3 py-2.5 text-xs">
                   <div>
-                    <span className="block font-medium text-zinc-200">Mid-Gray Field</span>
-                    <span className="text-[10px] text-zinc-500">Recommended for Michelson</span>
+                    <span className="block font-medium text-zinc-200">
+                      {t.strength.midGrayTitle}
+                    </span>
+                    <span className="text-[10px] text-zinc-500">{t.strength.midGrayDesc}</span>
                   </div>
                   <input
                     type="checkbox"
@@ -454,7 +450,7 @@ export function StrengthWorkout() {
 
                 <div className="rounded-xl border border-white/10 bg-black/30 px-3 py-2">
                   <div className="mb-1 flex justify-between text-[11px]">
-                    <span className="text-zinc-400">Start Contrast</span>
+                    <span className="text-zinc-400">{t.strength.startContrast}</span>
                     <span className="font-mono text-amber-300">
                       {Math.round(initialContrast * 100)}%
                     </span>
@@ -479,7 +475,7 @@ export function StrengthWorkout() {
                   onClick={() => setConfigOpen(false)}
                   className="rounded-xl border border-white/10 px-4 py-2 text-sm text-zinc-300 hover:bg-white/5"
                 >
-                  Resume
+                  {t.common.resume}
                 </button>
               )}
               <button
@@ -488,28 +484,28 @@ export function StrengthWorkout() {
                 className="flex items-center gap-2 rounded-xl bg-amber-500 px-5 py-2.5 text-sm font-semibold text-zinc-950 transition hover:bg-amber-400"
               >
                 <Play className="h-4 w-4 fill-current" />
-                {phase === 'running' ? 'Restart Staircase' : 'Start Strength Set'}
+                {phase === 'running' ? t.strength.restartBtn : t.strength.startBtn}
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Summary Overlay */}
       {phase === 'summary' && finalThreshold !== null && (
         <div className="fixed inset-0 z-20 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-2xl border border-white/12 bg-[#12151c] p-6 shadow-2xl">
             <p className="text-xs font-semibold uppercase tracking-widest text-amber-400">
-              Threshold Converged {savedFlag ? '· Logged to CSF Curve' : ''}
+              {t.strength.summaryKicker} {savedFlag ? `· ${t.common.saved}` : ''}
             </p>
             <h2 className="mt-1 text-2xl font-bold text-white">
-              {spatialFrequencyCpd} CPD {flankersEnabled ? '(Flankers)' : '(Standard)'}
+              {spatialFrequencyCpd} CPD{' '}
+              {flankersEnabled ? t.strength.flankersTag : t.strength.standardTag}
             </h2>
 
             <div className="mt-5 grid grid-cols-2 gap-3">
               <div className="rounded-xl border border-white/8 bg-black/30 p-3">
                 <p className="text-[11px] uppercase tracking-wider text-zinc-500">
-                  Contrast Threshold
+                  {t.strength.thresholdLabel}
                 </p>
                 <p className="mt-1 font-mono text-2xl font-bold text-amber-300">
                   {(finalThreshold * 100).toFixed(2)}%
@@ -517,7 +513,7 @@ export function StrengthWorkout() {
               </div>
               <div className="rounded-xl border border-white/8 bg-black/30 p-3">
                 <p className="text-[11px] uppercase tracking-wider text-zinc-500">
-                  Sensitivity (1/T)
+                  {t.strength.sensitivityLabel}
                 </p>
                 <p className="mt-1 font-mono text-2xl font-bold text-emerald-300">
                   {finalSensitivity.toFixed(1)}
@@ -527,10 +523,8 @@ export function StrengthWorkout() {
 
             <div className="mt-4 rounded-xl border border-white/8 bg-black/25 p-3">
               <div className="mb-1 flex justify-between text-[10px] uppercase tracking-wider text-zinc-500">
-                <span>Staircase Path</span>
-                <span>
-                  {trialCount} trials · {reversals} reversals
-                </span>
+                <span>{t.strength.staircasePath}</span>
+                <span>{t.strength.trialsReversals(trialCount, reversals)}</span>
               </div>
               <svg viewBox="0 0 180 48" className="h-12 w-full">
                 {sparkPoints && (
@@ -551,7 +545,7 @@ export function StrengthWorkout() {
                 onClick={() => setPhase('setup')}
                 className="flex-1 rounded-xl border border-white/12 py-2.5 text-sm font-medium text-zinc-300 hover:bg-white/5"
               >
-                Switch CPD
+                {t.strength.switchCpd}
               </button>
               <button
                 type="button"
@@ -559,7 +553,7 @@ export function StrengthWorkout() {
                 className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-amber-500 py-2.5 text-sm font-semibold text-zinc-950 hover:bg-amber-400"
               >
                 <RotateCcw className="h-4 w-4" />
-                Run Again
+                {t.common.runAgain}
               </button>
             </div>
           </div>

@@ -1,4 +1,4 @@
-import type { CalibrationSettings } from './types';
+import type { CalibrationSettings, CurvatureRadiusMm } from './types';
 
 export const CM_PER_INCH = 2.54;
 
@@ -159,4 +159,119 @@ export function formatPhysicalLength(cm: number, unitSystem: 'imperial' | 'metri
     return `${cmToInches(cm).toFixed(1)} in`;
   }
   return `${cm.toFixed(1)} cm`;
+}
+
+export interface DetectedDisplayInfo {
+  resolutionWidth: number;
+  resolutionHeight: number;
+  screenWidthCm: number;
+  curvatureRadiusMm: CurvatureRadiusMm;
+  estimatedDiagonalIn: number;
+  label: string;
+}
+
+/**
+ * Pure geometry heuristic that detects physical resolution from CSS screen dimensions + DPR
+ * and estimates physical panel width and curvature for common monitor classes.
+ */
+export function detectDisplayGeometry(
+  screenWidth: number,
+  screenHeight: number,
+  dpr = 1
+): DetectedDisplayInfo {
+  const safeDpr = dpr > 0 ? dpr : 1;
+  const resolutionWidth = Math.max(640, Math.round(screenWidth * safeDpr));
+  const resolutionHeight = Math.max(480, Math.round(screenHeight * safeDpr));
+  const ratio = resolutionWidth / resolutionHeight;
+
+  let screenWidthCm: number;
+  let curvatureRadiusMm: CurvatureRadiusMm = 0;
+  let estimatedDiagonalIn: number;
+  let classLabel: string;
+
+  if (ratio >= 3.2) {
+    // 32:9 super-ultrawide
+    curvatureRadiusMm = 1000;
+    if (resolutionWidth >= 7000) {
+      screenWidthCm = 139.7;
+      estimatedDiagonalIn = 57;
+      classLabel = 'est. 57" 32:9';
+    } else {
+      screenWidthCm = 119.38;
+      estimatedDiagonalIn = 49;
+      classLabel = 'est. 49" 32:9';
+    }
+  } else if (ratio >= 2.15) {
+    // 21:9 ultrawide
+    curvatureRadiusMm = 1800;
+    if (resolutionWidth >= 3800) {
+      screenWidthCm = 89.4;
+      estimatedDiagonalIn = 38;
+      classLabel = 'est. 38" 21:9';
+    } else {
+      screenWidthCm = 79.7;
+      estimatedDiagonalIn = 34;
+      classLabel = 'est. 34" 21:9';
+    }
+  } else if (resolutionWidth >= 3840) {
+    curvatureRadiusMm = 0;
+    if (safeDpr >= 1.5) {
+      screenWidthCm = 59.8;
+      estimatedDiagonalIn = 27;
+      classLabel = 'est. 27" 16:9';
+    } else {
+      screenWidthCm = 70.8;
+      estimatedDiagonalIn = 32;
+      classLabel = 'est. 32" 16:9';
+    }
+  } else if (resolutionWidth >= 2560) {
+    curvatureRadiusMm = 0;
+    if (safeDpr < 1.5) {
+      screenWidthCm = 59.8;
+      estimatedDiagonalIn = 27;
+      classLabel = 'est. 27" 16:9';
+    } else {
+      screenWidthCm = 34.5;
+      estimatedDiagonalIn = 16;
+      classLabel = 'est. 16" laptop';
+    }
+  } else if (resolutionWidth >= 1920) {
+    curvatureRadiusMm = 0;
+    if (safeDpr < 1.25) {
+      screenWidthCm = 53.1;
+      estimatedDiagonalIn = 24;
+      classLabel = 'est. 24" 16:9';
+    } else {
+      screenWidthCm = 34.5;
+      estimatedDiagonalIn = 15.6;
+      classLabel = 'est. 15.6" laptop';
+    }
+  } else {
+    curvatureRadiusMm = 0;
+    screenWidthCm = Number(clamp((screenWidth / 96) * CM_PER_INCH, 28, 160).toFixed(1));
+    const heightCm = screenWidthCm / ratio;
+    estimatedDiagonalIn = Math.round(cmToInches(Math.hypot(screenWidthCm, heightCm)));
+    classLabel = `est. ${estimatedDiagonalIn}" display`;
+  }
+
+  return {
+    resolutionWidth,
+    resolutionHeight,
+    screenWidthCm,
+    curvatureRadiusMm,
+    estimatedDiagonalIn,
+    label: `${resolutionWidth}×${resolutionHeight} · ${classLabel}`,
+  };
+}
+
+/**
+ * SSR-safe browser wrapper around detectDisplayGeometry().
+ */
+export function detectBrowserDisplay(): DetectedDisplayInfo | null {
+  if (typeof window === 'undefined' || !window.screen) return null;
+  return detectDisplayGeometry(
+    window.screen.width,
+    window.screen.height,
+    window.devicePixelRatio || 1
+  );
 }
