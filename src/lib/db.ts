@@ -127,6 +127,19 @@ export async function saveLocale(locale: Locale): Promise<void> {
   await setSetting('locale', locale);
 }
 
+export async function getVoiceEnabled(): Promise<boolean> {
+  try {
+    const saved = await getSetting<boolean>('voiceEnabled');
+    return typeof saved === 'boolean' ? saved : true;
+  } catch {
+    return true;
+  }
+}
+
+export async function saveVoiceEnabled(enabled: boolean): Promise<void> {
+  await setSetting('voiceEnabled', enabled);
+}
+
 export async function saveCooldownSettings(settings: CooldownSettings): Promise<void> {
   await setSetting('cooldown', settings);
 }

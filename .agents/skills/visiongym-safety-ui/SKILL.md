@@ -56,16 +56,17 @@ Frame exercises as athletic conditioning with reps, sets, a ~14-minute daily cir
 - Database: `visiongym-db`, version `1`.
 - Guard all DB access with `typeof window !== 'undefined' && typeof window.indexedDB !== 'undefined'`.
 - Object stores:
-  - `settings` (`keyPath: 'key'`): keys `'calibration'` (`CalibrationSettings`), `'cooldown'` (`CooldownSettings`), and `'locale'` (`'en' | 'zh'`).
+  - `settings` (`keyPath: 'key'`): keys `'calibration'` (`CalibrationSettings`), `'cooldown'` (`CooldownSettings`), `'locale'` (`'en' | 'zh'`), and `'voiceEnabled'` (`boolean`, default `true`).
   - `sessions` (`keyPath: 'id'`, indexes: `startedAt`, `module`): `WorkoutSession` records, returned sorted newest-first.
   - `contrast_thresholds` (`keyPath: 'id'`, indexes: `recordedAt`, `spatialFrequencyCpd`): `ContrastThresholdRecord` entries (`thresholdContrast`, `contrastSensitivity`, `flankersEnabled`, `reversals`, `trials`), returned sorted newest-first.
-- Always update state through `VisionGymContext` helpers (`updateCalibration`, `updateCooldown`, `setLocale`, `toggleLocale`, `logSession`, `logContrastThreshold`, `resetAllData`) so UI and IndexedDB stay in sync.
+- Always update state through `VisionGymContext` helpers (`updateCalibration`, `updateCooldown`, `setLocale`, `toggleLocale`, `toggleVoice`, `logSession`, `logContrastThreshold`, `resetAllData`) so UI and IndexedDB stay in sync.
 
-## Bilingual Support (`en` / `zh`)
+## Bilingual Support (`en` / `zh`) & Natural-Voice Audio Coach
 
 - All user-facing copy lives in the typed dictionary `src/lib/i18n.ts` (`TRANSLATIONS.en` and `TRANSLATIONS.zh`), accessed via `const { t, locale, toggleLocale } = useVisionGym()`.
-- Both the Gym Floor header (`src/app/page.tsx`) and `WorkoutShell` HUD (`src/components/WorkoutShell.tsx`) expose a one-click **`中文` / `EN`** switcher that persists to IndexedDB and syncs `document.documentElement.lang` (`zh-CN` / `en`).
-- Clinical guardrails (refractive-cure disclaimer, orbital-rim-only safety note, and stop-on-discomfort warning) must always stay accurate in **both** English and Chinese.
+- Both the Gym Floor header (`src/app/page.tsx`) and `WorkoutShell` HUD (`src/components/WorkoutShell.tsx`) expose one-click **`中文` / `EN`** and **Voice (`Volume2`/`VolumeX`)** toggles persisted in IndexedDB.
+- Spoken cues live in `src/lib/voice-cues.json` and are played via `src/lib/voice.ts` (`speakCue` / `stopVoice`) from pre-generated neural MP3 clips in `public/audio/{en,zh}/*.mp3` (regenerated with `python scripts/generate-voice-cues.py` using `edge-tts`: `en-US-AvaNeural` / `zh-CN-XiaoxiaoNeural`, rate `-8%`), with automatic fallback to browser `speechSynthesis`.
+- Clinical guardrails (refractive-cure disclaimer, orbital-rim-only safety note, and stop-on-discomfort warning) must always stay accurate in **both** English and Chinese (text and voice scripts).
 
 ## Next.js 16 Prerender Safety
 

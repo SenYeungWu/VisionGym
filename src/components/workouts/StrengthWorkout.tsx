@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Dumbbell, Play, RotateCcw, Sparkles } from 'lucide-react';
+import { Dumbbell, Play, RotateCcw, Sparkles, Volume2 } from 'lucide-react';
 import { WorkoutShell } from '@/components/WorkoutShell';
 import { useVisionGym } from '@/context/VisionGymContext';
 import { clamp, cpdToPixelsPerCycle, isNyquistSafe } from '@/lib/calibration';
@@ -22,6 +22,8 @@ export function StrengthWorkout() {
     logSession,
     logContrastThreshold,
     setWorkoutActive,
+    speak,
+    stopSpeech,
   } = useVisionGym();
 
   const [spatialFrequencyCpd, setSpatialFrequencyCpd] = useState<number>(6);
@@ -59,6 +61,10 @@ export function StrengthWorkout() {
     setWorkoutActive(phase === 'running');
     return () => setWorkoutActive(false);
   }, [phase, setWorkoutActive]);
+
+  useEffect(() => {
+    return () => stopSpeech();
+  }, [stopSpeech]);
 
   const clearTimer = useCallback(() => {
     if (stimTimerRef.current) {
@@ -192,6 +198,7 @@ export function StrengthWorkout() {
     setFinalThreshold(threshold);
     setStimulusVisible(false);
     setPhase('summary');
+    speak('complete');
 
     await Promise.all([
       logSession({
@@ -223,7 +230,7 @@ export function StrengthWorkout() {
     ]);
 
     setSavedFlag(true);
-  }, [clearTimer, flankersEnabled, logContrastThreshold, logSession, spatialFrequencyCpd]);
+  }, [clearTimer, flankersEnabled, logContrastThreshold, logSession, spatialFrequencyCpd, speak]);
 
   const startSet = useCallback(() => {
     const sc = new AdaptiveStaircase({
@@ -245,9 +252,10 @@ export function StrengthWorkout() {
     setSavedFlag(false);
     setConfigOpen(false);
     startedAtRef.current = Date.now();
+    speak('strength_intro');
     setPhase('running');
     presentNextTrial();
-  }, [initialContrast, presentNextTrial]);
+  }, [initialContrast, presentNextTrial, speak]);
 
   // 2AFC keyboard handler (ArrowLeft = tilted left, ArrowRight = tilted right)
   useEffect(() => {
@@ -375,14 +383,24 @@ export function StrengthWorkout() {
       {(phase === 'setup' || configOpen) && (
         <div className="fixed inset-0 z-20 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs">
           <div className="w-full max-w-lg rounded-2xl border border-white/12 bg-[#12151c]/95 p-6 shadow-2xl">
-            <div className="mb-4 flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/15 text-amber-400">
-                <Dumbbell className="h-5 w-5" />
+            <div className="mb-4 flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/15 text-amber-400">
+                  <Dumbbell className="h-5 w-5" />
+                </div>
+                <div>
+                  <h2 className="text-lg font-semibold">{t.strength.setupTitle}</h2>
+                  <p className="text-xs text-zinc-400">{t.strength.setupDesc}</p>
+                </div>
               </div>
-              <div>
-                <h2 className="text-lg font-semibold">{t.strength.setupTitle}</h2>
-                <p className="text-xs text-zinc-400">{t.strength.setupDesc}</p>
-              </div>
+              <button
+                type="button"
+                onClick={() => speak('strength_intro')}
+                className="flex shrink-0 items-center gap-1 rounded-lg border border-amber-400/30 bg-amber-500/10 px-2.5 py-1.5 text-[11px] font-medium text-amber-200 transition hover:bg-amber-500/20"
+              >
+                <Volume2 className="h-3.5 w-3.5" />
+                {t.common.listenIntro}
+              </button>
             </div>
 
             <div className="space-y-4">

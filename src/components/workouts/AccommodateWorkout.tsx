@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Focus, Play, RotateCcw } from 'lucide-react';
+import { Focus, Play, RotateCcw, Volume2 } from 'lucide-react';
 import { WorkoutShell } from '@/components/WorkoutShell';
 import { ComfortRating } from '@/components/ComfortRating';
 import { useVisionGym } from '@/context/VisionGymContext';
@@ -31,7 +31,7 @@ export function AccommodateWorkout({
   circuitBanner,
   onCircuitNext,
 }: AccommodateWorkoutProps = {}) {
-  const { t, ppd, ambientHex, logSession, setWorkoutActive } = useVisionGym();
+  const { t, ppd, ambientHex, logSession, setWorkoutActive, speak, stopSpeech } = useVisionGym();
 
   const [letterSizeDeg, setLetterSizeDeg] = useState<number>(0.6);
   const [cadenceSec, setCadenceSec] = useState<number>(3);
@@ -69,6 +69,10 @@ export function AccommodateWorkout({
     return () => setWorkoutActive(false);
   }, [phase, setWorkoutActive]);
 
+  useEffect(() => {
+    return () => stopSpeech();
+  }, [stopSpeech]);
+
   const persistSession = useCallback(
     async (id: string, startedIso: string, postScore?: number) => {
       await logSession({
@@ -97,8 +101,9 @@ export function AccommodateWorkout({
     setSessionId('');
     startedAtRef.current = new Date().toISOString();
     if (audioTick) playSoftTick(330);
+    speak('near_beat');
     setPhase('running');
-  }, [audioTick]);
+  }, [audioTick, speak]);
 
   // Metronome alternating Near <-> Far every cadenceSec
   useEffect(() => {
@@ -113,6 +118,7 @@ export function AccommodateWorkout({
         if (next >= totalSteps) {
           clearInterval(interval);
           playGentleChime(528, 0.85);
+          speak('complete');
           const id = `accommodate-${Date.now()}`;
           setSessionId(id);
           setPhase('summary');
@@ -122,12 +128,13 @@ export function AccommodateWorkout({
         if (audioTick) {
           playSoftTick(next % 2 === 0 ? 330 : 480);
         }
+        speak(next % 2 === 0 ? 'near_beat' : 'far_beat');
         return next;
       });
     }, cadenceSec * 1000);
 
     return () => clearInterval(interval);
-  }, [audioTick, cadenceSec, persistSession, phase, postComfort, totalSteps]);
+  }, [audioTick, cadenceSec, persistSession, phase, postComfort, speak, totalSteps]);
 
   const handlePostComfort = useCallback(
     (rating: number) => {
@@ -212,14 +219,24 @@ export function AccommodateWorkout({
       {phase === 'setup' && (
         <div className="fixed inset-0 z-20 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs">
           <div className="w-full max-w-lg rounded-2xl border border-white/12 bg-[#12151c]/95 p-6 shadow-2xl">
-            <div className="mb-4 flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-500/15 text-orange-300">
-                <Focus className="h-5 w-5" />
+            <div className="mb-4 flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-500/15 text-orange-300">
+                  <Focus className="h-5 w-5" />
+                </div>
+                <div>
+                  <h2 className="text-lg font-semibold">{t.accommodate.setupTitle}</h2>
+                  <p className="text-xs text-zinc-400">{t.accommodate.setupDesc}</p>
+                </div>
               </div>
-              <div>
-                <h2 className="text-lg font-semibold">{t.accommodate.setupTitle}</h2>
-                <p className="text-xs text-zinc-400">{t.accommodate.setupDesc}</p>
-              </div>
+              <button
+                type="button"
+                onClick={() => speak('accommodate_intro')}
+                className="flex shrink-0 items-center gap-1 rounded-lg border border-orange-400/30 bg-orange-500/10 px-2.5 py-1.5 text-[11px] font-medium text-orange-200 transition hover:bg-orange-500/20"
+              >
+                <Volume2 className="h-3.5 w-3.5" />
+                {t.common.listenIntro}
+              </button>
             </div>
 
             <div className="space-y-4">

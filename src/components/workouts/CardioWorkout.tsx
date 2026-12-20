@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeftRight, Play, RotateCcw, Sparkles, Zap } from 'lucide-react';
+import { ArrowLeftRight, Play, RotateCcw, Sparkles, Volume2, Zap } from 'lucide-react';
 import { WorkoutShell } from '@/components/WorkoutShell';
 import { ComfortRating } from '@/components/ComfortRating';
 import { useVisionGym } from '@/context/VisionGymContext';
@@ -97,6 +97,8 @@ export function CardioWorkout({
     ambientHex,
     logSession,
     setWorkoutActive,
+    speak,
+    stopSpeech,
   } = useVisionGym();
 
   const [mode, setMode] = useState<SaccadeMode>('pro');
@@ -145,6 +147,10 @@ export function CardioWorkout({
     setWorkoutActive(phase === 'running');
     return () => setWorkoutActive(false);
   }, [phase, setWorkoutActive]);
+
+  useEffect(() => {
+    return () => stopSpeech();
+  }, [stopSpeech]);
 
   const clearPendingTimer = useCallback(() => {
     if (pendingTimerRef.current) {
@@ -228,11 +234,12 @@ export function CardioWorkout({
     async (allResults: TrialResult[]) => {
       clearPendingTimer();
       setPhase('summary');
+      speak('complete');
       const id = `cardio-${Date.now()}`;
       setSessionId(id);
       await persistSession(allResults, id, postComfort);
     },
-    [clearPendingTimer, persistSession, postComfort]
+    [clearPendingTimer, persistSession, postComfort, speak]
   );
 
   const handlePostComfort = useCallback(
@@ -264,11 +271,13 @@ export function CardioWorkout({
     startedAtRef.current = Date.now();
     setPhase('running');
     if (mode === 'star') {
+      speak('cardio_star_intro');
       if (starAudioTick) playSoftTick(440);
     } else {
+      speak(mode === 'anti' ? 'cardio_anti_intro' : 'cardio_pro_intro');
       scheduleNextTrial();
     }
-  }, [clearPendingTimer, mode, scheduleNextTrial, starAudioTick]);
+  }, [clearPendingTimer, mode, scheduleNextTrial, speak, starAudioTick]);
 
   useEffect(() => {
     return () => clearPendingTimer();
@@ -297,6 +306,7 @@ export function CardioWorkout({
         clearInterval(beatTimer);
         clearInterval(clockTimer);
         playGentleChime(528, 0.85);
+        speak('complete');
         const id = `cardio-${Date.now()}`;
         setSessionId(id);
         setPhase('summary');
@@ -308,7 +318,7 @@ export function CardioWorkout({
       clearInterval(beatTimer);
       clearInterval(clockTimer);
     };
-  }, [configOpen, mode, persistSession, phase, postComfort, starAudioTick, starBpm, starDurationSec]);
+  }, [configOpen, mode, persistSession, phase, postComfort, speak, starAudioTick, starBpm, starDurationSec]);
 
   // Keyboard response handler (Pro/Anti saccades only)
   useEffect(() => {
@@ -645,16 +655,34 @@ export function CardioWorkout({
       {(phase === 'setup' || configOpen) && (
         <div className="fixed inset-0 z-20 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs">
           <div className="w-full max-w-lg rounded-2xl border border-white/12 bg-[#12151c]/95 p-6 shadow-2xl">
-            <div className="mb-4 flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-500/15 text-rose-400">
-                {mode === 'star' ? <Sparkles className="h-5 w-5 text-sky-400" /> : <Zap className="h-5 w-5" />}
+            <div className="mb-4 flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-500/15 text-rose-400">
+                  {mode === 'star' ? <Sparkles className="h-5 w-5 text-sky-400" /> : <Zap className="h-5 w-5" />}
+                </div>
+                <div>
+                  <h2 className="text-lg font-semibold">{t.cardio.setupTitle}</h2>
+                  <p className="text-xs text-zinc-400">
+                    {mode === 'star' ? t.cardio.starHint(starBpm) : t.cardio.setupDesc(keyHint)}
+                  </p>
+                </div>
               </div>
-              <div>
-                <h2 className="text-lg font-semibold">{t.cardio.setupTitle}</h2>
-                <p className="text-xs text-zinc-400">
-                  {mode === 'star' ? t.cardio.starHint(starBpm) : t.cardio.setupDesc(keyHint)}
-                </p>
-              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  speak(
+                    mode === 'star'
+                      ? 'cardio_star_intro'
+                      : mode === 'anti'
+                      ? 'cardio_anti_intro'
+                      : 'cardio_pro_intro'
+                  )
+                }
+                className="flex shrink-0 items-center gap-1 rounded-lg border border-rose-400/30 bg-rose-500/10 px-2.5 py-1.5 text-[11px] font-medium text-rose-200 transition hover:bg-rose-500/20"
+              >
+                <Volume2 className="h-3.5 w-3.5" />
+                {t.common.listenIntro}
+              </button>
             </div>
 
             <div className="space-y-4">

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Eye, Play, RotateCcw } from 'lucide-react';
+import { Eye, Play, RotateCcw, Volume2 } from 'lucide-react';
 import { WorkoutShell } from '@/components/WorkoutShell';
 import { ComfortRating } from '@/components/ComfortRating';
 import { useVisionGym } from '@/context/VisionGymContext';
@@ -18,7 +18,7 @@ export interface VergenceWorkoutProps {
 }
 
 export function VergenceWorkout({ circuitBanner, onCircuitNext }: VergenceWorkoutProps = {}) {
-  const { t, ppd, ambientHex, logSession, setWorkoutActive } = useVisionGym();
+  const { t, ppd, ambientHex, logSession, setWorkoutActive, speak, stopSpeech } = useVisionGym();
 
   const [mode, setMode] = useState<VergenceMode>('convergence');
   const [targetStyle, setTargetStyle] = useState<VergenceTargetStyle>('crosses');
@@ -49,6 +49,10 @@ export function VergenceWorkout({ circuitBanner, onCircuitNext }: VergenceWorkou
     setWorkoutActive(phase === 'running');
     return () => setWorkoutActive(false);
   }, [phase, setWorkoutActive]);
+
+  useEffect(() => {
+    return () => stopSpeech();
+  }, [stopSpeech]);
 
   const persistSession = useCallback(
     async (id: string, postScore?: number) => {
@@ -90,8 +94,15 @@ export function VergenceWorkout({ circuitBanner, onCircuitNext }: VergenceWorkou
     setPostComfort(undefined);
     setSessionId('');
     startedAtRef.current = Date.now();
+    speak(
+      mode === 'rock'
+        ? 'vergence_rock_intro'
+        : mode === 'divergence'
+        ? 'vergence_div_intro'
+        : 'vergence_conv_intro'
+    );
     setPhase('running');
-  }, []);
+  }, [mode, speak]);
 
   useEffect(() => {
     if (phase !== 'running') return;
@@ -287,7 +298,11 @@ export function VergenceWorkout({ circuitBanner, onCircuitNext }: VergenceWorkou
 
         if (mode === 'rock' && eSec - lastRockFlipRef.current >= 15) {
           lastRockFlipRef.current = eSec;
-          setRockSubMode((prev) => (prev === 'convergence' ? 'divergence' : 'convergence'));
+          setRockSubMode((prev) => {
+            const next = prev === 'convergence' ? 'divergence' : 'convergence';
+            speak(next === 'convergence' ? 'vergence_switch_conv' : 'vergence_switch_div');
+            return next;
+          });
           playSoftTick(460);
         }
 
@@ -299,6 +314,7 @@ export function VergenceWorkout({ circuitBanner, onCircuitNext }: VergenceWorkou
         if (eSec >= durationSec && !finishedRef.current) {
           finishedRef.current = true;
           playGentleChime(528, 0.85);
+          speak('complete');
           const id = `vergence-${Date.now()}`;
           setSessionId(id);
           setPhase('summary');
@@ -314,7 +330,7 @@ export function VergenceWorkout({ circuitBanner, onCircuitNext }: VergenceWorkou
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
     };
-  }, [activeDir, ambientHex, durationSec, mode, persistSession, phase, postComfort, ppd, progressiveRamp, targetStyle]);
+  }, [activeDir, ambientHex, durationSec, mode, persistSession, phase, postComfort, ppd, progressiveRamp, speak, targetStyle]);
 
   const timeLeft = Math.max(0, durationSec - elapsedSec);
   const hudModeLabel =
@@ -374,14 +390,32 @@ export function VergenceWorkout({ circuitBanner, onCircuitNext }: VergenceWorkou
       {phase === 'setup' && (
         <div className="fixed inset-0 z-20 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs">
           <div className="w-full max-w-xl rounded-2xl border border-white/12 bg-[#12151c]/95 p-6 shadow-2xl">
-            <div className="mb-4 flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-pink-500/15 text-pink-300">
-                <Eye className="h-5 w-5" />
+            <div className="mb-4 flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-pink-500/15 text-pink-300">
+                  <Eye className="h-5 w-5" />
+                </div>
+                <div>
+                  <h2 className="text-lg font-semibold">{t.vergence.setupTitle}</h2>
+                  <p className="text-xs text-zinc-400">{t.vergence.setupDesc}</p>
+                </div>
               </div>
-              <div>
-                <h2 className="text-lg font-semibold">{t.vergence.setupTitle}</h2>
-                <p className="text-xs text-zinc-400">{t.vergence.setupDesc}</p>
-              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  speak(
+                    mode === 'rock'
+                      ? 'vergence_rock_intro'
+                      : mode === 'divergence'
+                      ? 'vergence_div_intro'
+                      : 'vergence_conv_intro'
+                  )
+                }
+                className="flex shrink-0 items-center gap-1 rounded-lg border border-pink-400/30 bg-pink-500/10 px-2.5 py-1.5 text-[11px] font-medium text-pink-200 transition hover:bg-pink-500/20"
+              >
+                <Volume2 className="h-3.5 w-3.5" />
+                {t.common.listenIntro}
+              </button>
             </div>
 
             <div className="space-y-4">

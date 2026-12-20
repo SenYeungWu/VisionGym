@@ -1,12 +1,13 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Compass, Play, RotateCcw } from 'lucide-react';
+import { Compass, Play, RotateCcw, Volume2 } from 'lucide-react';
 import { WorkoutShell } from '@/components/WorkoutShell';
 import { ComfortRating } from '@/components/ComfortRating';
 import { useVisionGym } from '@/context/VisionGymContext';
 import { playGentleChime, playSoftTick } from '@/lib/audio';
 import { clamp, eccentricityDegToPx } from '@/lib/calibration';
+import type { VoiceCueId } from '@/lib/voice';
 
 type Phase = 'setup' | 'bodyscan' | 'running' | 'summary';
 
@@ -45,6 +46,8 @@ export function WarmupWorkout({
     ambientHex,
     logSession,
     setWorkoutActive,
+    speak,
+    stopSpeech,
   } = useVisionGym();
 
   const [holdSeconds, setHoldSeconds] = useState<3 | 5 | 8>(defaultHoldSec);
@@ -72,6 +75,10 @@ export function WarmupWorkout({
     setWorkoutActive(phase === 'running');
     return () => setWorkoutActive(false);
   }, [phase, setWorkoutActive]);
+
+  useEffect(() => {
+    return () => stopSpeech();
+  }, [stopSpeech]);
 
   const persistSession = useCallback(
     async (id: string, postScore?: number) => {
@@ -114,8 +121,9 @@ export function WarmupWorkout({
     setHoldProgress(0);
     holdStartRef.current = performance.now();
     playSoftTick(420);
+    speak(`dir_${DIRECTIONS[0].id}` as VoiceCueId);
     setPhase('running');
-  }, []);
+  }, [speak]);
 
   const startSet = useCallback(() => {
     finishedRef.current = false;
@@ -125,11 +133,12 @@ export function WarmupWorkout({
     startedAtRef.current = Date.now();
     if (includeBodyScan) {
       setBodyScanLeft(5);
+      speak('body_scan');
       setPhase('bodyscan');
     } else {
       beginIsometrics();
     }
-  }, [beginIsometrics, includeBodyScan]);
+  }, [beginIsometrics, includeBodyScan, speak]);
 
   useEffect(() => {
     if (phase !== 'bodyscan') return;
@@ -233,6 +242,7 @@ export function WarmupWorkout({
             setDirIndex(dirIndexRef.current);
             holdStartRef.current = now;
             playSoftTick(420 + dirIndexRef.current * 18);
+            speak(`dir_${DIRECTIONS[dirIndexRef.current].id}` as VoiceCueId);
           }
         } else {
           const prog = Math.min(1, elapsedSec / holdSeconds);
@@ -280,15 +290,18 @@ export function WarmupWorkout({
                 setIsCenterRest(true);
                 holdStartRef.current = now;
                 playSoftTick(320);
+                speak('center_exhale');
               } else {
                 dirIndexRef.current += 1;
                 setDirIndex(dirIndexRef.current);
                 holdStartRef.current = now;
                 playSoftTick(420 + dirIndexRef.current * 18);
+                speak(`dir_${DIRECTIONS[dirIndexRef.current].id}` as VoiceCueId);
               }
             } else if (!finishedRef.current) {
               finishedRef.current = true;
               playGentleChime(528, 0.85);
+              speak('complete');
               const id = `warmup-${Date.now()}`;
               setSessionId(id);
               setPhase('summary');
@@ -306,7 +319,7 @@ export function WarmupWorkout({
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
     };
-  }, [ambientHex, calibration, holdSeconds, maxSafeEccentricityDeg, persistSession, phase, postComfort, returnToCenter]);
+  }, [ambientHex, calibration, holdSeconds, maxSafeEccentricityDeg, persistSession, phase, postComfort, returnToCenter, speak]);
 
   const currentDir = DIRECTIONS[dirIndex] ?? DIRECTIONS[0];
   const currentDirLabel = t.warmup.directions[currentDir.id] ?? currentDir.id;
@@ -366,14 +379,24 @@ export function WarmupWorkout({
       {phase === 'setup' && (
         <div className="fixed inset-0 z-20 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs">
           <div className="w-full max-w-lg rounded-2xl border border-white/12 bg-[#12151c]/95 p-6 shadow-2xl">
-            <div className="mb-4 flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-500/15 text-teal-300">
-                <Compass className="h-5 w-5" />
+            <div className="mb-4 flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-500/15 text-teal-300">
+                  <Compass className="h-5 w-5" />
+                </div>
+                <div>
+                  <h2 className="text-lg font-semibold">{t.warmup.setupTitle}</h2>
+                  <p className="text-xs text-zinc-400">{t.warmup.setupDesc}</p>
+                </div>
               </div>
-              <div>
-                <h2 className="text-lg font-semibold">{t.warmup.setupTitle}</h2>
-                <p className="text-xs text-zinc-400">{t.warmup.setupDesc}</p>
-              </div>
+              <button
+                type="button"
+                onClick={() => speak('warmup_intro')}
+                className="flex shrink-0 items-center gap-1 rounded-lg border border-teal-400/30 bg-teal-500/10 px-2.5 py-1.5 text-[11px] font-medium text-teal-200 transition hover:bg-teal-500/20"
+              >
+                <Volume2 className="h-3.5 w-3.5" />
+                {t.common.listenIntro}
+              </button>
             </div>
 
             <div className="space-y-4">

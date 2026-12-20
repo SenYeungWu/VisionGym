@@ -15,6 +15,8 @@ import {
   Ruler,
   Sun,
   Timer,
+  Volume2,
+  VolumeX,
   Waves,
   Zap,
 } from 'lucide-react';
@@ -179,6 +181,8 @@ export default function GymFloorPage() {
     locale,
     t,
     toggleLocale,
+    voiceEnabled,
+    toggleVoice,
     calibration,
     ppd,
     horizontalFovDeg,
@@ -244,6 +248,21 @@ export default function GymFloorPage() {
               {Math.round(calibration.ambientLuminance * 100)}%
             </span>
           </div>
+
+          <button
+            type="button"
+            onClick={toggleVoice}
+            className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+              voiceEnabled
+                ? 'border-emerald-400/35 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20'
+                : 'border-white/15 bg-white/5 text-zinc-400 hover:bg-white/15 hover:text-zinc-200'
+            }`}
+            title={t.common.voiceToggleTitle}
+            aria-label={t.common.voiceToggleTitle}
+          >
+            {voiceEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
+            <span>{voiceEnabled ? t.common.voiceOn : t.common.voiceOff}</span>
+          </button>
 
           <button
             type="button"

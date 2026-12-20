@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Circle, Infinity as InfinityIcon, Play, RotateCcw, Waves } from 'lucide-react';
+import { Circle, Infinity as InfinityIcon, Play, RotateCcw, Volume2, Waves } from 'lucide-react';
 import { WorkoutShell } from '@/components/WorkoutShell';
 import { ComfortRating } from '@/components/ComfortRating';
 import { useVisionGym } from '@/context/VisionGymContext';
@@ -73,7 +73,7 @@ export function FlowWorkout({
   defaultDurationSec = 60,
   onCircuitNext,
 }: FlowWorkoutProps = {}) {
-  const { t, ppd, ambientHex, logSession, setWorkoutActive } = useVisionGym();
+  const { t, ppd, ambientHex, logSession, setWorkoutActive, speak, stopSpeech } = useVisionGym();
 
   const [pathType, setPathType] = useState<PursuitPathType>('sinusoidal');
   const [angularSpeedDegPerSec, setAngularSpeedDegPerSec] = useState<number>(28);
@@ -100,6 +100,10 @@ export function FlowWorkout({
     return () => setWorkoutActive(false);
   }, [phase, setWorkoutActive]);
 
+  useEffect(() => {
+    return () => stopSpeech();
+  }, [stopSpeech]);
+
   const persistSession = useCallback(
     async (id: string, postScore?: number) => {
       await logSession({
@@ -125,10 +129,11 @@ export function FlowWorkout({
     if (finishedRef.current) return;
     finishedRef.current = true;
     setPhase('summary');
+    speak('complete');
     const id = `flow-${Date.now()}`;
     setSessionId(id);
     await persistSession(id, postComfort);
-  }, [persistSession, postComfort]);
+  }, [persistSession, postComfort, speak]);
 
   const handlePostComfort = useCallback(
     (rating: number) => {
@@ -149,8 +154,9 @@ export function FlowWorkout({
     setSessionId('');
     setConfigOpen(false);
     startedAtRef.current = Date.now();
+    speak('flow_intro');
     setPhase('running');
-  }, []);
+  }, [speak]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -317,14 +323,24 @@ export function FlowWorkout({
       {(phase === 'setup' || configOpen) && (
         <div className="fixed inset-0 z-20 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs">
           <div className="w-full max-w-lg rounded-2xl border border-white/12 bg-[#12151c]/95 p-6 shadow-2xl">
-            <div className="mb-4 flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-500/15 text-sky-400">
-                <Waves className="h-5 w-5" />
+            <div className="mb-4 flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-500/15 text-sky-400">
+                  <Waves className="h-5 w-5" />
+                </div>
+                <div>
+                  <h2 className="text-lg font-semibold">{t.flow.setupTitle}</h2>
+                  <p className="text-xs text-zinc-400">{t.flow.setupDesc}</p>
+                </div>
               </div>
-              <div>
-                <h2 className="text-lg font-semibold">{t.flow.setupTitle}</h2>
-                <p className="text-xs text-zinc-400">{t.flow.setupDesc}</p>
-              </div>
+              <button
+                type="button"
+                onClick={() => speak('flow_intro')}
+                className="flex shrink-0 items-center gap-1 rounded-lg border border-sky-400/30 bg-sky-500/10 px-2.5 py-1.5 text-[11px] font-medium text-sky-200 transition hover:bg-sky-500/20"
+              >
+                <Volume2 className="h-3.5 w-3.5" />
+                {t.common.listenIntro}
+              </button>
             </div>
 
             <div className="space-y-4">

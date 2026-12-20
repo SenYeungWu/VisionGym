@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Camera, Languages, Maximize2, Minimize2, Ruler, Settings2 } from 'lucide-react';
+import { ArrowLeft, Camera, Languages, Maximize2, Minimize2, Ruler, Settings2, Volume2, VolumeX } from 'lucide-react';
 import { useVisionGym } from '@/context/VisionGymContext';
 import { WebcamMirror } from '@/components/WebcamMirror';
 
@@ -31,7 +31,7 @@ export function WorkoutShell({
   circuitBanner,
   children,
 }: WorkoutShellProps) {
-  const { ppd, horizontalFovDeg, setCalibrationOpen, ambientHex, t, toggleLocale } = useVisionGym();
+  const { ppd, horizontalFovDeg, setCalibrationOpen, ambientHex, t, toggleLocale, voiceEnabled, toggleVoice } = useVisionGym();
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [mirrorOpen, setMirrorOpen] = useState(false);
 
@@ -98,6 +98,21 @@ export function WorkoutShell({
           )}
 
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={toggleVoice}
+              className={`flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
+                voiceEnabled
+                  ? 'border-emerald-400/35 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20'
+                  : 'border-white/10 bg-white/5 text-zinc-400 hover:bg-white/10 hover:text-zinc-200'
+              }`}
+              title={t.common.voiceToggleTitle}
+              aria-label={t.common.voiceToggleTitle}
+            >
+              {voiceEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
+              <span className="hidden sm:inline">{voiceEnabled ? t.common.voiceOn : t.common.voiceOff}</span>
+            </button>
+
             <button
               type="button"
               onClick={toggleLocale}

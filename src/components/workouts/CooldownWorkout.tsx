@@ -6,6 +6,7 @@ import { WorkoutShell } from '@/components/WorkoutShell';
 import { useVisionGym } from '@/context/VisionGymContext';
 import { playGentleChime } from '@/lib/audio';
 import { formatDuration } from '@/lib/routine';
+import type { VoiceCueId } from '@/lib/voice';
 import type { CooldownResetType } from '@/lib/types';
 
 const PACER_DURATION_SEC = 60;
@@ -32,6 +33,8 @@ export function CooldownWorkout({
     triggerBreakNow,
     logSession,
     ambientHex,
+    speak,
+    stopSpeech,
   } = useVisionGym();
 
   const [resetType, setResetType] = useState<CooldownResetType>(defaultResetType);
@@ -44,6 +47,11 @@ export function CooldownWorkout({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const startedAtRef = useRef<number>(0);
   const loggedRef = useRef(false);
+  const lastBodyStepRef = useRef<number>(-1);
+
+  useEffect(() => {
+    return () => stopSpeech();
+  }, [stopSpeech]);
 
   const targetDurationSec =
     resetType === 'palming'
@@ -59,6 +67,7 @@ export function CooldownWorkout({
     loggedRef.current = true;
     setActive(false);
     playGentleChime(528, 0.9);
+    speak('complete');
     await logSession({
       id: `cooldown-${Date.now()}`,
       module: 'cooldown',
@@ -73,14 +82,22 @@ export function CooldownWorkout({
       },
     });
     setSavedNotice(true);
-  }, [logSession, resetType, targetDurationSec]);
+  }, [logSession, resetType, speak, targetDurationSec]);
 
   function startReset() {
     loggedRef.current = false;
+    lastBodyStepRef.current = -1;
     setSavedNotice(false);
     setElapsed(0);
     startedAtRef.current = Date.now();
     setActive(true);
+    if (resetType === 'palming') speak('palming_start');
+    else if (resetType === 'rapid-blink') speak('rapid_blink_start');
+    else if (resetType === 'pacer') speak('pacer_start');
+    else if (resetType === 'body-scan') {
+      lastBodyStepRef.current = 0;
+      speak('body_scan_step_1');
+    }
   }
 
   useEffect(() => {
@@ -98,13 +115,21 @@ export function CooldownWorkout({
     if (!active || (resetType !== 'palming' && resetType !== 'body-scan')) return;
     const timer = setInterval(() => {
       const eSec = (Date.now() - startedAtRef.current) / 1000;
-      setElapsed(Math.min(targetDurationSec, Math.floor(eSec)));
+      const floored = Math.min(targetDurationSec, Math.floor(eSec));
+      setElapsed(floored);
+      if (resetType === 'body-scan') {
+        const idx = Math.min(3, Math.floor((eSec / Math.max(1, BODY_SCAN_SEC)) * 4));
+        if (idx !== lastBodyStepRef.current && eSec < BODY_SCAN_SEC) {
+          lastBodyStepRef.current = idx;
+          speak(`body_scan_step_${idx + 1}` as VoiceCueId);
+        }
+      }
       if (eSec >= targetDurationSec) {
         void completeReset();
       }
     }, 250);
     return () => clearInterval(timer);
-  }, [active, completeReset, resetType, targetDurationSec]);
+  }, [active, completeReset, resetType, speak, targetDurationSec]);
 
   useEffect(() => {
     if (resetType === 'palming' || resetType === 'body-scan') return;

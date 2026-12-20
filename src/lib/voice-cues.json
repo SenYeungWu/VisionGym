@@ -1,0 +1,142 @@
+{
+  "body_scan": {
+    "en": "Exhale slowly, drop your shoulders, and soften your eyes.",
+    "zh": "缓缓呼气，沉下双肩，让双眼保持柔和。"
+  },
+  "complete": {
+    "en": "Set complete. Take a soft blink and a relaxed breath.",
+    "zh": "本组完成。轻柔眨眼，放松呼吸。"
+  },
+  "break_start": {
+    "en": "Time for a twenty-twenty-twenty break. Look twenty feet away and blink softly twice.",
+    "zh": "护眼休息时间到了。请远眺六米以外，并轻柔完整地眨眼两次。"
+  },
+  "break_done": {
+    "en": "Break complete. Welcome back to the Gym Floor.",
+    "zh": "休息结束，欢迎回到训练大厅。"
+  },
+  "warmup_intro": {
+    "en": "Eight-way eye isometrics. Keep your head still and hold your gaze comfortably toward each glowing target.",
+    "zh": "八向眼球等长保持。保持头部静止，双眼舒适地注视每个亮起的目标。"
+  },
+  "dir_r": {
+    "en": "Look right.",
+    "zh": "向右看。"
+  },
+  "dir_l": {
+    "en": "Look left.",
+    "zh": "向左看。"
+  },
+  "dir_u": {
+    "en": "Look up.",
+    "zh": "向上看。"
+  },
+  "dir_d": {
+    "en": "Look down.",
+    "zh": "向下看。"
+  },
+  "dir_ur": {
+    "en": "Upper right.",
+    "zh": "向右上看。"
+  },
+  "dir_dl": {
+    "en": "Lower left.",
+    "zh": "向左下看。"
+  },
+  "dir_ul": {
+    "en": "Upper left.",
+    "zh": "向左上看。"
+  },
+  "dir_dr": {
+    "en": "Lower right.",
+    "zh": "向右下看。"
+  },
+  "center_exhale": {
+    "en": "Center, exhale.",
+    "zh": "回中，呼气。"
+  },
+  "cardio_pro_intro": {
+    "en": "Pro-saccades. Keep your head still, and press the arrow key toward each flash.",
+    "zh": "正向扫视。保持头部静止，按向每次闪烁的目标方向。"
+  },
+  "cardio_anti_intro": {
+    "en": "Anti-saccades. Keep your head still, and press the opposite arrow key from each flash.",
+    "zh": "反向扫视。保持头部静止，按向闪烁目标的相反方向。"
+  },
+  "cardio_star_intro": {
+    "en": "Sixteen-point star saccades. Keep your head still, jump one to sixteen on the beat, and remember to blink and breathe.",
+    "zh": "十六点星图扫视。头部保持静止，随节拍从一跳视到十六，记得保持眨眼与呼吸。"
+  },
+  "flow_intro": {
+    "en": "Smooth pursuit flow. Keep your head still, exhale softly, and let your eyes glide smoothly with the center dot.",
+    "zh": "平滑追踪训练。保持头部静止、呼吸柔和，让双眼平滑跟随中心圆点。"
+  },
+  "awareness_intro": {
+    "en": "Peripheral awareness. Watch the center letter, press space when you see X, and press left or right for peripheral flashes.",
+    "zh": "周边分配注意。注视中央字符，出现 X 按空格键，两侧闪烁按左右方向键。"
+  },
+  "strength_intro": {
+    "en": "Adaptive Gabor contrast. Look at the faint stripes and press left or right to match their tilt.",
+    "zh": "自适应 Gabor 对比度训练。观察淡淡的条纹，按左键或右键判断倾斜方向。"
+  },
+  "vergence_conv_intro": {
+    "en": "Convergence hold. Gently cross your gaze in front of the screen until three targets appear, and hold the fused center. Stop if you feel strain.",
+    "zh": "集合融合保持。将视线轻柔交叉落在屏幕前方，直到出现三个图形并稳住中间融合像。若感酸胀请立即停止。"
+  },
+  "vergence_div_intro": {
+    "en": "Divergence hold. Relax your gaze past the screen until three targets appear, and hold the fused center. Stop if you feel strain.",
+    "zh": "散开融合保持。放松视线仿佛穿透屏幕看远处，直到出现三个图形并稳住中间融合像。若感酸胀请立即停止。"
+  },
+  "vergence_rock_intro": {
+    "en": "Vergence rock. Alternate gently between convergence and divergence at each chime.",
+    "zh": "聚散交替训练。跟随提示音在集合与散开之间轻柔切换。"
+  },
+  "vergence_switch_conv": {
+    "en": "Switch to convergence.",
+    "zh": "切换为集合。"
+  },
+  "vergence_switch_div": {
+    "en": "Switch to divergence.",
+    "zh": "切换为散开。"
+  },
+  "accommodate_intro": {
+    "en": "Near and far focus rock. Alternate gently between your thumb close up and the three highlighted letters on screen.",
+    "zh": "远近调节切换。跟随语音在近处拇指与屏幕上高亮的三个字母之间交替对焦。"
+  },
+  "near_beat": {
+    "en": "Near.",
+    "zh": "看近。"
+  },
+  "far_beat": {
+    "en": "Far.",
+    "zh": "看远。"
+  },
+  "palming_start": {
+    "en": "Rub your palms warm and cup them gently over your closed eyes without pressing on the eyeballs. Breathe slowly until the chime.",
+    "zh": "双手搓热，轻捂在闭着的双眼上，切勿按压眼球。缓慢呼吸，静候提示音。"
+  },
+  "rapid_blink_start": {
+    "en": "Ten seconds of light, rapid blinking to refresh your tear film.",
+    "zh": "轻盈快速眨眼十秒钟，帮助刷新泪膜。"
+  },
+  "pacer_start": {
+    "en": "Follow the ring with soft, complete blinks. No squeezing.",
+    "zh": "跟随圆环做柔和、完整的眨眼，切勿用力挤压。"
+  },
+  "body_scan_step_1": {
+    "en": "Step one. Exhale, drop your shoulders, unclench your jaw, and soften your gaze.",
+    "zh": "第一步，缓缓呼气，沉下双肩，松开下颌，柔和目光。"
+  },
+  "body_scan_step_2": {
+    "en": "Step two. Rest your fingertips lightly on the bony ridge below your eyes. Never press on the eyeball.",
+    "zh": "第二步，指腹轻放在眼下骨缘上。切勿按压眼球。"
+  },
+  "body_scan_step_3": {
+    "en": "Step three. Gently massage the inner nose bridge and outer bony corners.",
+    "zh": "第三步，轻柔按揉鼻梁内侧和外眼角骨缘。"
+  },
+  "body_scan_step_4": {
+    "en": "Step four. Trace lightly along the bony ridge beneath your eyebrows with slow exhales.",
+    "zh": "第四步，伴随缓慢呼气，沿眉下骨缘轻柔舒缓。"
+  }
+}

@@ -28,12 +28,15 @@ import {
   getContrastThresholds,
   getCooldownSettings,
   getLocale,
+  getVoiceEnabled,
   getWorkoutSessions,
   saveCalibrationSettings,
   saveCooldownSettings,
   saveLocale,
+  saveVoiceEnabled,
 } from '@/lib/db';
 import { getTranslations, type Translations } from '@/lib/i18n';
+import { speakCue, stopVoice, type VoiceCueId } from '@/lib/voice';
 import type {
   CalibrationSettings,
   ContrastThresholdRecord,
@@ -48,6 +51,10 @@ interface VisionGymContextValue {
   t: Translations;
   setLocale: (next: Locale) => Promise<void>;
   toggleLocale: () => void;
+  voiceEnabled: boolean;
+  toggleVoice: () => void;
+  speak: (cueId: VoiceCueId) => void;
+  stopSpeech: () => void;
   calibration: CalibrationSettings;
   ppd: number;
   horizontalFovDeg: number;
@@ -82,6 +89,7 @@ const VisionGymContext = createContext<VisionGymContextValue | null>(null);
 export function VisionGymProvider({ children }: { children: React.ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
   const [locale, setLocaleState] = useState<Locale>('en');
+  const [voiceEnabled, setVoiceEnabled] = useState<boolean>(true);
   const [calibration, setCalibration] = useState<CalibrationSettings>(DEFAULT_CALIBRATION);
   const [cooldown, setCooldown] = useState<CooldownSettings>(DEFAULT_COOLDOWN);
   const [sessions, setSessions] = useState<WorkoutSession[]>([]);
@@ -105,18 +113,20 @@ export function VisionGymProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let cancelled = false;
     async function hydrate() {
-      const [savedCal, savedCooldown, savedSessions, savedThresholds, savedLocale] =
+      const [savedCal, savedCooldown, savedSessions, savedThresholds, savedLocale, savedVoice] =
         await Promise.all([
           getCalibrationSettings(),
           getCooldownSettings(),
           getWorkoutSessions(),
           getContrastThresholds(),
           getLocale(),
+          getVoiceEnabled(),
         ]);
 
       if (cancelled) return;
 
       setLocaleState(savedLocale);
+      setVoiceEnabled(savedVoice);
 
       if (savedCal) {
         setCalibration({ ...DEFAULT_CALIBRATION, ...savedCal });
@@ -179,6 +189,26 @@ export function VisionGymProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const t = useMemo(() => getTranslations(locale), [locale]);
+
+  const toggleVoice = useCallback(() => {
+    setVoiceEnabled((prev) => {
+      const next = !prev;
+      if (!next) stopVoice();
+      void saveVoiceEnabled(next);
+      return next;
+    });
+  }, []);
+
+  const speak = useCallback(
+    (cueId: VoiceCueId) => {
+      speakCue(cueId, locale, { enabled: voiceEnabled });
+    },
+    [locale, voiceEnabled]
+  );
+
+  const stopSpeech = useCallback(() => {
+    stopVoice();
+  }, []);
 
   const updateCalibration = useCallback(async (next: CalibrationSettings) => {
     const normalized: CalibrationSettings = {
@@ -327,6 +357,10 @@ export function VisionGymProvider({ children }: { children: React.ReactNode }) {
       t,
       setLocale,
       toggleLocale,
+      voiceEnabled,
+      toggleVoice,
+      speak,
+      stopSpeech,
       calibration,
       ppd,
       horizontalFovDeg,
@@ -360,6 +394,10 @@ export function VisionGymProvider({ children }: { children: React.ReactNode }) {
       t,
       setLocale,
       toggleLocale,
+      voiceEnabled,
+      toggleVoice,
+      speak,
+      stopSpeech,
       calibration,
       ppd,
       horizontalFovDeg,

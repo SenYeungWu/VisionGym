@@ -48,6 +48,10 @@ export interface Translations {
     webcamToggleTitle: string;
     enterFullscreen: string;
     exitFullscreen: string;
+    voiceOn: string;
+    voiceOff: string;
+    voiceToggleTitle: string;
+    listenIntro: string;
     timerOff: string;
     dayStreak: (days: number) => string;
     remaining: (time: string) => string;
@@ -443,6 +447,10 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       webcamToggleTitle: 'Head-stillness webcam mirror (local only)',
       enterFullscreen: 'Enter fullscreen',
       exitFullscreen: 'Exit fullscreen',
+      voiceOn: 'Voice',
+      voiceOff: 'Muted',
+      voiceToggleTitle: 'Toggle natural-voice audio coach',
+      listenIntro: 'Listen',
       timerOff: 'Timer off',
       dayStreak: (days) => `${days} day streak`,
       remaining: (time) => `${time} remaining`,
@@ -958,6 +966,10 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       webcamToggleTitle: '头部静止镜像摄像头（仅本地处理）',
       enterFullscreen: '进入全屏',
       exitFullscreen: '退出全屏',
+      voiceOn: '语音开',
+      voiceOff: '静音',
+      voiceToggleTitle: '开启 / 关闭自然语音指导',
+      listenIntro: '听引导',
       timerOff: '计时关闭',
       dayStreak: (days) => `连续 ${days} 天`,
       remaining: (time) => `剩余 ${time}`,

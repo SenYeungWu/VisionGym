@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Clock, Eye, Sparkles } from 'lucide-react';
 import { useVisionGym } from '@/context/VisionGymContext';
 
@@ -14,7 +14,23 @@ export function CooldownOverlay() {
     dismissBreak,
     isWorkoutActive,
     blinkPulseId,
+    speak,
   } = useVisionGym();
+
+  const prevBreakRef = useRef(false);
+  const doneSpokenRef = useRef(false);
+
+  useEffect(() => {
+    if (isBreakActive && !prevBreakRef.current) {
+      doneSpokenRef.current = false;
+      speak('break_start');
+    }
+    if (isBreakActive && breakSecondsLeft === 0 && !doneSpokenRef.current) {
+      doneSpokenRef.current = true;
+      speak('break_done');
+    }
+    prevBreakRef.current = isBreakActive;
+  }, [isBreakActive, breakSecondsLeft, speak]);
 
   const progress = Math.min(
     1,
