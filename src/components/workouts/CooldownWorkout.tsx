@@ -3,6 +3,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Bell, Eye, Moon, Play, RotateCcw, Sparkles, Timer, Zap } from 'lucide-react';
 import { WorkoutShell } from '@/components/WorkoutShell';
+import { StationGuideCard } from '@/components/StationGuideCard';
+import { StationInsightCard } from '@/components/StationInsightCard';
 import { useVisionGym } from '@/context/VisionGymContext';
 import { playGentleChime } from '@/lib/audio';
 import { formatDuration } from '@/lib/routine';
@@ -367,6 +369,15 @@ export function CooldownWorkout({
                   </>
                 )}
               </div>
+
+              <div className="mt-3">
+                <StationGuideCard
+                  title={t.stationGuides.whyTitle}
+                  benefit={t.stationGuides.cooldown.benefit}
+                  contextNote={t.stationGuides.cooldown.modeContext[resetType]}
+                  expectation={t.stationGuides.cooldown.expectation}
+                />
+              </div>
             </div>
 
             {resetType === 'pacer' || resetType === 'rapid-blink' ? (
@@ -451,7 +462,19 @@ export function CooldownWorkout({
             </div>
 
             {savedNotice && (
-              <p className="mt-3 text-xs font-medium text-emerald-300">{t.cooldown.resetLogged}</p>
+              <div className="mt-3 w-full space-y-2">
+                <p className="text-center text-xs font-medium text-emerald-300">
+                  {t.cooldown.resetLogged}
+                </p>
+                <StationInsightCard
+                  heading={t.stationGuides.insightHeading}
+                  badgeTone="emerald"
+                  takeaway={t.stationGuides.cooldown.takeaway(t.cooldown.tabs[resetType])}
+                  nextStepLabel={t.stationGuides.nextStepLabel}
+                  nextStep={t.stationGuides.cooldown.nextStep}
+                  footnote={t.stationGuides.conditioningNote}
+                />
+              </div>
             )}
           </div>
 

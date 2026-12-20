@@ -4,9 +4,12 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeftRight, Play, RotateCcw, Sparkles, Volume2, Zap } from 'lucide-react';
 import { WorkoutShell } from '@/components/WorkoutShell';
 import { ComfortRating } from '@/components/ComfortRating';
+import { StationGuideCard } from '@/components/StationGuideCard';
+import { StationInsightCard } from '@/components/StationInsightCard';
 import { useVisionGym } from '@/context/VisionGymContext';
 import { playGentleChime, playSoftTick } from '@/lib/audio';
 import { clamp, degToPx, eccentricityDegToPx } from '@/lib/calibration';
+import { interpretCardioResult, type CardioInterpretation } from '@/lib/interpretation';
 import { formatDuration } from '@/lib/routine';
 import type { SaccadeAxis, SaccadeMode } from '@/lib/types';
 
@@ -95,6 +98,7 @@ export function CardioWorkout({
     ppd,
     maxSafeEccentricityDeg,
     ambientHex,
+    sessions,
     logSession,
     setWorkoutActive,
     speak,
@@ -124,6 +128,7 @@ export function CardioWorkout({
   const [results, setResults] = useState<TrialResult[]>([]);
   const [savedFlag, setSavedFlag] = useState(false);
   const [sessionId, setSessionId] = useState<string>('');
+  const [cardioInsight, setCardioInsight] = useState<CardioInterpretation | null>(null);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const trialStateRef = useRef<TrialState>('fixation');
@@ -239,12 +244,28 @@ export function CardioWorkout({
   const finishSet = useCallback(
     async (allResults: TrialResult[]) => {
       clearPendingTimer();
+      const correct = allResults.filter((r) => r.correct);
+      const accuracyPctVal = allResults.length
+        ? Math.round((correct.length / allResults.length) * 100)
+        : 0;
+      const avgRtVal = correct.length
+        ? Math.round(correct.reduce((s, r) => s + r.rtMs, 0) / correct.length)
+        : 0;
+      setCardioInsight(
+        interpretCardioResult({
+          mode,
+          avgRtMs: avgRtVal,
+          accuracyPct: accuracyPctVal,
+          starBpm,
+          priorSessions: sessions,
+        })
+      );
       setPhase('summary');
       const id = `cardio-${Date.now()}`;
       setSessionId(id);
       await persistSession(allResults, id, postComfort);
     },
-    [clearPendingTimer, persistSession, postComfort]
+    [clearPendingTimer, mode, persistSession, postComfort, sessions, starBpm]
   );
 
   const handlePostComfort = useCallback(
@@ -272,6 +293,7 @@ export function CardioWorkout({
     setSavedFlag(false);
     setPostComfort(undefined);
     setSessionId('');
+    setCardioInsight(null);
     setConfigOpen(false);
     startedAtRef.current = Date.now();
     setPhase('running');
@@ -313,6 +335,15 @@ export function CardioWorkout({
         playGentleChime(528, 0.85);
         const id = `cardio-${Date.now()}`;
         setSessionId(id);
+        setCardioInsight(
+          interpretCardioResult({
+            mode: 'star',
+            avgRtMs: 0,
+            accuracyPct: 0,
+            starBpm,
+            priorSessions: sessions,
+          })
+        );
         setPhase('summary');
         void persistSession([], id, postComfort, starBeatsRef.current);
       }
@@ -322,7 +353,7 @@ export function CardioWorkout({
       clearInterval(beatTimer);
       clearInterval(clockTimer);
     };
-  }, [configOpen, mode, persistSession, phase, postComfort, speak, starAudioTick, starBpm, starDurationSec]);
+  }, [configOpen, mode, persistSession, phase, postComfort, sessions, speak, starAudioTick, starBpm, starDurationSec]);
 
   // Keyboard response handler (Pro/Anti saccades only)
   useEffect(() => {
@@ -658,7 +689,7 @@ export function CardioWorkout({
 
       {(phase === 'setup' || configOpen) && (
         <div className="fixed inset-0 z-20 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-lg rounded-2xl border border-white/12 bg-[#12151c]/95 p-6 shadow-2xl">
+          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-white/12 bg-[#12151c]/95 p-6 shadow-2xl">
             <div className="mb-4 flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-500/15 text-rose-400">
@@ -690,6 +721,14 @@ export function CardioWorkout({
             </div>
 
             <div className="space-y-4">
+              <StationGuideCard
+                title={t.stationGuides.whyTitle}
+                benefit={t.stationGuides.cardio.benefit}
+                contextNote={t.stationGuides.cardio.modeContext[mode]}
+                extraNote={mode !== 'star' ? t.stationGuides.cardio.axisContext : undefined}
+                expectation={t.stationGuides.cardio.expectation}
+              />
+
               <div>
                 <span className="mb-1.5 block text-xs font-medium text-zinc-300">
                   {t.cardio.drillMode}
@@ -923,7 +962,7 @@ export function CardioWorkout({
 
       {phase === 'summary' && (
         <div className="fixed inset-0 z-20 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl border border-white/12 bg-[#12151c] p-6 shadow-2xl">
+          <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-white/12 bg-[#12151c] p-6 shadow-2xl">
             <p className="text-xs font-semibold uppercase tracking-widest text-rose-400">
               {t.cardio.summaryKicker} {savedFlag ? `· ${t.common.saved}` : ''}
             </p>
@@ -972,6 +1011,50 @@ export function CardioWorkout({
             )}
 
             <div className="mt-4">
+              {cardioInsight && (
+                <div className="mb-4">
+                  <StationInsightCard
+                    heading={t.stationGuides.insightHeading}
+                    badgeLabel={t.stationGuides.bands[cardioInsight.band]}
+                    badgeTone={
+                      cardioInsight.band === 'sharp'
+                        ? 'emerald'
+                        : cardioInsight.band === 'solid'
+                        ? 'amber'
+                        : 'sky'
+                    }
+                    takeaway={
+                      mode === 'star'
+                        ? t.stationGuides.cardio.starTakeaway(starBeats, starBpm)
+                        : mode === 'anti'
+                        ? t.stationGuides.cardio.antiTakeaway(avgRt, accuracyPct)
+                        : t.stationGuides.cardio.proTakeaway(avgRt, accuracyPct)
+                    }
+                    detail={
+                      mode === 'star'
+                        ? undefined
+                        : cardioInsight.trendKind === 'baseline'
+                        ? t.stationGuides.cardio.trendBaseline(
+                            mode === 'anti' ? t.cardio.antiTitle : t.cardio.proTitle
+                          )
+                        : cardioInsight.trendKind === 'faster'
+                        ? t.stationGuides.cardio.trendFaster(
+                            cardioInsight.rtDeltaMs ?? 0,
+                            cardioInsight.previousRtMs ?? 0
+                          )
+                        : cardioInsight.trendKind === 'slower'
+                        ? t.stationGuides.cardio.trendSlower(
+                            cardioInsight.rtDeltaMs ?? 0,
+                            cardioInsight.previousRtMs ?? 0
+                          )
+                        : t.stationGuides.cardio.trendSteady(cardioInsight.previousRtMs ?? 0)
+                    }
+                    nextStepLabel={t.stationGuides.nextStepLabel}
+                    nextStep={t.stationGuides.cardio.nextActions[cardioInsight.nextAction]}
+                    footnote={t.stationGuides.conditioningNote}
+                  />
+                </div>
+              )}
               <ComfortRating
                 label={t.common.postComfortLabel}
                 value={postComfort}

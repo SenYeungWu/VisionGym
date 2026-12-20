@@ -1,3 +1,4 @@
+import type { CardioNextAction, AwarenessNextAction, SimpleConditioningBand, StrengthBand, StrengthNextAction } from './interpretation';
 import type {
   CooldownResetType,
   Locale,
@@ -307,6 +308,28 @@ export interface Translations {
     staircasePath: string;
     trialsReversals: (trials: number, rev: number) => string;
     switchCpd: string;
+    progressTurnsLeft: (rev: number, target: number, maxLeft: number) => string;
+    almostDone: string;
+    barelyVisibleHint: string;
+    guideToggleTitle: string;
+    guideBaseBenefit: string;
+    guideCpdContext: Record<3 | 6 | 12, string>;
+    guideFlankersOn: string;
+    guideExpectation: string;
+    interpretationHeading: string;
+    plainTakeaway: (thresholdPct: string, sensitivity: string) => string;
+    bands: Record<StrengthBand, { label: string; desc: string }>;
+    trendBaseline: (cpd: number) => string;
+    trendNewBest: (prevBest: string) => string;
+    trendImproved: (deltaPct: number, prev: string) => string;
+    trendSteady: (prev: string) => string;
+    trendSofter: (deltaPct: number, best: string) => string;
+    qualityLocked: (rev: number) => string;
+    qualityFloor: string;
+    qualityMaxTrials: string;
+    nextStepLabel: string;
+    nextActions: Record<StrengthNextAction, string>;
+    dailyVarianceNote: string;
   };
   vergence: {
     shellTitle: string;
@@ -442,6 +465,78 @@ export interface Translations {
     runAnother: string;
     progressLabel: (cur: number, total: number) => string;
     steps: Record<'warmup' | 'cardio' | 'reset' | 'flow' | 'strength' | 'awareness' | 'cooldown', string>;
+  };
+  stationGuides: {
+    whyTitle: string;
+    insightHeading: string;
+    nextStepLabel: string;
+    conditioningNote: string;
+    bands: Record<SimpleConditioningBand, string>;
+    warmup: {
+      benefit: string;
+      centerReturnNote: string;
+      expectation: string;
+      takeaway: (holdSec: number) => string;
+      nextStep: string;
+    };
+    cardio: {
+      benefit: string;
+      modeContext: Record<'pro' | 'anti' | 'star', string>;
+      axisContext: string;
+      expectation: string;
+      proTakeaway: (rt: number, acc: number) => string;
+      antiTakeaway: (rt: number, acc: number) => string;
+      starTakeaway: (beats: number, bpm: number) => string;
+      trendBaseline: (mode: string) => string;
+      trendFaster: (deltaMs: number, prev: number) => string;
+      trendSteady: (prev: number) => string;
+      trendSlower: (deltaMs: number, prev: number) => string;
+      nextActions: Record<CardioNextAction, string>;
+    };
+    flow: {
+      benefit: string;
+      pathContext: Record<PursuitPathType, string>;
+      speedNote: (degPerSec: number) => string;
+      expectation: string;
+      takeaway: (path: string, sec: number, speed: number) => string;
+      nextStep: (speed: number) => string;
+    };
+    awareness: {
+      benefit: string;
+      stimulusContext: Record<'shapes' | 'gabor', string>;
+      expectation: string;
+      takeaway: (periphPct: number, centralPct: number) => string;
+      nextActions: Record<AwarenessNextAction, string>;
+    };
+    vergence: {
+      benefit: string;
+      modeContext: Record<VergenceMode, string>;
+      pointerAssistNote: string;
+      expectation: string;
+      takeaway: (mode: string, sec: number, sep: string) => string;
+      nextStep: string;
+    };
+    accommodate: {
+      benefit: string;
+      cadenceNote: (sec: number) => string;
+      expectation: string;
+      takeaway: (cycles: number, sec: number) => string;
+      nextStep: string;
+    };
+    pointer: {
+      benefit: string;
+      modeContext: Record<PointerDrillMode, string>;
+      expectation: string;
+      takeaway: (mode: string, sec: number) => string;
+      nextStep: string;
+    };
+    cooldown: {
+      benefit: string;
+      modeContext: Record<CooldownResetType, string>;
+      expectation: string;
+      takeaway: (tab: string) => string;
+      nextStep: string;
+    };
   };
 }
 
@@ -831,6 +926,65 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       staircasePath: 'Staircase Path',
       trialsReversals: (trials, rev) => `${trials} trials · ${rev} reversals`,
       switchCpd: 'Switch CPD',
+      progressTurnsLeft: (rev, target, maxLeft) => `Turn ${rev} of ${target} · ≤ ${maxLeft} left`,
+      almostDone: 'Almost done!',
+      barelyVisibleHint:
+        'Barely visible is normal — your threshold is locking in. Trust your first instinct.',
+      guideToggleTitle: 'Why this drill?',
+      guideBaseBenefit:
+        'Trains visual-cortex (V1) perceptual learning for contrast sensitivity — helping your brain pick out faint edges in dim light, night driving, and low-contrast text. Does not change refractive errors.',
+      guideCpdContext: {
+        3: '3 CPD targets broad shapes and dim-light scene orientation.',
+        6: '6 CPD (recommended) sits near peak human contrast sensitivity for everyday reading and screen comfort.',
+        12: '12 CPD sharpens fine-detail texture and crisp edge discrimination.',
+      },
+      guideFlankersOn:
+        'Flankers ON adds collinear lateral-masking patches beside the target to train contour integration.',
+      guideExpectation:
+        'Stripes intentionally fade until barely visible. Making your best guess when unsure is how the staircase finds your true threshold.',
+      interpretationHeading: 'What Your Result Means',
+      plainTakeaway: (thresholdPct, sensitivity) =>
+        `You detected stripes down to ${thresholdPct}% contrast (Sensitivity ${sensitivity} — higher means sharper faint-detail detection).`,
+      bands: {
+        building: {
+          label: 'Building',
+          desc: 'A great starting zone for conditioning low-contrast perception. Steady short sets help your brain adapt.',
+        },
+        solid: {
+          label: 'Solid Everyday Range',
+          desc: 'Comfortable detection across typical indoor and screen contrast levels.',
+        },
+        sharp: {
+          label: 'Sharp Low-Contrast Detection',
+          desc: 'Strong sensitivity to faint edges and subtle texture differences.',
+        },
+        high: {
+          label: 'High Perceptual Sensitivity',
+          desc: 'Excellent faint-contrast discrimination on your calibrated display.',
+        },
+      },
+      trendBaseline: (cpd) => `Baseline set for ${cpd} CPD. Future runs will track your progress here.`,
+      trendNewBest: (prevBest) => `New personal best! Previous best was ${prevBest}.`,
+      trendImproved: (deltaPct, prev) =>
+        `+${deltaPct}% sharper than your last run (${prev}).`,
+      trendSteady: (prev) => `Steady near your last run (${prev}).`,
+      trendSofter: (deltaPct, best) =>
+        `${deltaPct}% vs last run (best: ${best}). Normal fluctuations happen with eye fatigue or room lighting.`,
+      qualityLocked: (rev) => `Clean convergence (${rev} threshold turns logged).`,
+      qualityFloor:
+        "Reached your monitor's lowest displayable contrast (~0.4%). Try a harder setting next.",
+      qualityMaxTrials:
+        'Ended at the trial limit before locking all turns. A lower start contrast can settle faster next time.',
+      nextStepLabel: 'Suggested next step',
+      nextActions: {
+        'try-flankers': 'Try the same CPD with Lateral Flankers ON next.',
+        'try-12cpd': 'Try 12 CPD next to map your fine-detail contrast curve.',
+        'try-6cpd': 'Move up to 6 CPD next to train the everyday reading band.',
+        'lower-start': 'Lower your Start Contrast slightly so the staircase settles faster.',
+        'repeat-steady': 'Repeat 1–2 short sets across the week to reinforce steady gains.',
+      },
+      dailyVarianceNote:
+        'Display-calibrated conditioning band — not a clinical diagnosis. Results vary with room lighting, screen brightness, viewing distance, and eye fatigue.',
     },
     vergence: {
       shellTitle: 'Binocular Vergence (Free-Fusion)',
@@ -1018,6 +1172,166 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
         strength: 'Strength Gabor',
         awareness: 'Awareness UFOV',
         cooldown: 'Cooldown Palming',
+      },
+    },
+    stationGuides: {
+      whyTitle: 'Why this drill?',
+      insightHeading: 'Session Takeaway',
+      nextStepLabel: 'Suggested next step',
+      conditioningNote:
+        'Visual conditioning guidance only — not a medical diagnosis and does not alter refractive errors.',
+      bands: {
+        building: 'Building',
+        solid: 'Solid',
+        sharp: 'Sharp',
+      },
+      warmup: {
+        benefit:
+          'Gently mobilizes all six extraocular muscles across your wide 32:9 field to ease static near-focus stiffness before faster drills.',
+        centerReturnNote:
+          'Center-return pause ON: gives your eyes a calm 1.5s exhale rest between holds to prevent strain.',
+        expectation:
+          'Keep your head still and move only your eyes. Stop right away if you feel pulling, pain, or dizziness.',
+        takeaway: (holdSec) =>
+          `Completed all 8 gaze holds (${holdSec}s each) across the full ultrawide span.`,
+        nextStep:
+          'Flow directly into Cardio Saccades or Smooth Pursuit while your eye muscles feel warm and loose.',
+      },
+      cardio: {
+        benefit:
+          'Builds crisp, accurate gaze jumps (saccades) and reaction speed across your wide field — useful for reading, scanning, and screen navigation.',
+        modeContext: {
+          pro: 'Pro-Saccades train fast, clean gaze shifts straight to appearing targets.',
+          anti: 'Anti-Saccades add prefrontal inhibition by asking you to look and press opposite the flash.',
+          star: '16-Point Star pairs rhythmic wide jumps with a steady metronome beat for smooth pacing.',
+        },
+        axisContext:
+          'Switching axes (vertical, diagonal, 4-way) balances under-used eye-movement directions.',
+        expectation:
+          'Prioritize clean accuracy before pushing raw speed. Blink freely between reps.',
+        proTakeaway: (rt, acc) =>
+          `Averaged ${rt} ms reaction time with ${acc}% accuracy across wide jumps.`,
+        antiTakeaway: (rt, acc) =>
+          `Anti-saccade control averaged ${rt} ms with ${acc}% inhibition accuracy.`,
+        starTakeaway: (beats, bpm) =>
+          `Completed ${beats} rhythmic star jumps at ${bpm} BPM across the full span.`,
+        trendBaseline: (mode) => `Baseline logged for ${mode}. Next runs will track reaction speed.`,
+        trendFaster: (deltaMs, prev) => `${Math.abs(deltaMs)} ms faster than last time (${prev} ms).`,
+        trendSteady: (prev) => `Steady near your last run (${prev} ms).`,
+        trendSlower: (deltaMs, prev) =>
+          `${deltaMs} ms slower than last time (${prev} ms) — totally normal when tired.`,
+        nextActions: {
+          'try-anti': 'Try Anti-Saccades next to challenge cognitive inhibition and gaze control.',
+          'try-star': 'Try 16-Point Star next for rhythmic full-field endurance.',
+          'slow-steady': 'Focus on clean accuracy first — relax your shoulders and blink between flashes.',
+          'widen-ecc': 'Nudge eccentricity up 2–4° to expand your wide-field jump range.',
+          'increase-bpm': 'Bump the Star metronome up by 5–10 BPM once your jumps feel effortless.',
+        },
+      },
+      flow: {
+        benefit:
+          'Conditions smooth pursuit tracking so your eyes glide evenly across moving targets without jerky catch-up jumps.',
+        pathContext: {
+          sinusoidal: 'Sine waves train relaxed horizontal acceleration and smooth turnaround edges.',
+          figure8: 'Figure-8 blends smooth horizontal flow with gentle vertical crossovers.',
+          lissajous: 'Lissajous keeps pursuit fluid across changing compound angles.',
+          bigH: 'Big H gently explores corners and outer diagonal pursuit limits.',
+          circle: 'Circles train continuous 360° coordinated eye-muscle tracking.',
+        },
+        speedNote: (degPerSec) =>
+          degPerSec <= 20
+            ? 'Easy pace — ideal for calm breathing and glassy-smooth tracking.'
+            : degPerSec <= 40
+            ? 'Athletic pace — balances smooth tracking speed with crisp control.'
+            : 'Sprint pace — stay relaxed and dial down if the dot starts jumping.',
+        expectation:
+          'Keep your head still and breathe out softly. Blink gently without losing the dot.',
+        takeaway: (path, sec, speed) =>
+          `Sustained ${sec}s of continuous ${path} tracking at ${speed}°/s.`,
+        nextStep: (speed) =>
+          speed < 30
+            ? 'Try nudging speed up by 4–6°/s or switching to Figure-8 next time.'
+            : 'Explore Big H or Circles next to balance all outer pursuit angles.',
+      },
+      awareness: {
+        benefit:
+          'Expands divided peripheral attention (UFOV) — training your ability to notice side cues while keeping central focus locked.',
+        stimulusContext: {
+          shapes: 'High-contrast shapes build confident side-zone awareness across near, mid, and far bands.',
+          gabor: 'Faint Gabor patches add contrast sensitivity challenge to your outer field.',
+        },
+        expectation:
+          'Do not scan sideways to search for flashes — trust your peripheral vision while watching the center letter.',
+        takeaway: (periphPct, centralPct) =>
+          `Caught ${periphPct}% of peripheral flashes while holding ${centralPct}% central vigilance.`,
+        nextActions: {
+          'focus-center': 'Keep your gaze steadier on the center letter before chasing far flashes.',
+          'train-far': 'Notice your far band was softer — relax your gaze and widen awareness without squinting.',
+          'try-gabor': 'Strong shape score! Try Faint Gabor Patches next for a tougher low-contrast challenge.',
+          'repeat-steady': 'Balanced divided attention! Maintain this with 1–2 short sets per week.',
+        },
+      },
+      vergence: {
+        benefit:
+          'Conditions binocular eye teaming — helping both eyes align smoothly together for comfortable near and intermediate focus.',
+        modeContext: {
+          convergence: 'Convergence (crossed fusion) gently trains aiming both eyes slightly closer than the screen.',
+          divergence: 'Divergence (parallel fusion) relaxes gaze as if looking past the monitor toward a distant horizon.',
+          rock: 'Vergence Rock alternates convergence and divergence every 15s for flexible eye teaming.',
+        },
+        pointerAssistNote:
+          'Pointer-Assist ON: hold your tip at the shown distance to give your eyes a real-world anchor.',
+        expectation:
+          'Stop immediately if you feel eye strain, headache, or lingering double vision. Never force fusion.',
+        takeaway: (mode, sec, sep) =>
+          `Practiced ${mode} for ${sec}s at ${sep}° separation.`,
+        nextStep:
+          'Finish with a quick Slow Blink or Far-Gaze break to let your binocular system relax fully.',
+      },
+      accommodate: {
+        benefit:
+          'Practices smooth near-to-far focusing flexibility (accommodative facility) to ease sluggish refocusing after long screen sessions.',
+        cadenceNote: (sec) =>
+          sec <= 2
+            ? 'Brisk cadence — only keep this speed if both near and far targets clear comfortably.'
+            : `Balanced ${sec}s cadence gives each focus shift time to clear cleanly.`,
+        expectation:
+          'Wait for the letters to snap gently into clarity rather than squinting hard.',
+        takeaway: (cycles, sec) =>
+          `Completed ${cycles} near-to-far focus cycles at a ${sec}s beat cadence.`,
+        nextStep:
+          'Pair with a 20-second far window gaze right after to leave your focusing muscles relaxed.',
+      },
+      pointer: {
+        benefit:
+          'Adds real-world 3D depth cues using a handheld pointer or flagpole tip — training near/far transitions, gaze stability, and depth awareness.',
+        modeContext: {
+          pushups: '3-Depth Push-Ups cycle cleanly from your pointer tip, to the screen, to a serene far landmark.',
+          spirals: 'Depth Spirals trace widening and tightening circles in 3D space as you adjust pointer reach.',
+          vor: 'VOR Head-Turns train steady gaze fixation on the tip while gently turning your head.',
+          'split-depth': 'Split-Depth flashes peripheral rings while you maintain calm fixation on the foreground tip.',
+        },
+        expectation:
+          'Keep safe physical clearance around your monitor. Pause right away if head turns cause dizziness.',
+        takeaway: (mode, sec) =>
+          `Finished ${sec}s of ${mode} depth conditioning with calm visual pacing.`,
+        nextStep:
+          'Alternate Push-Ups with VOR or Spirals on different days to keep depth sessions varied.',
+      },
+      cooldown: {
+        benefit:
+          'Restores tear-film moisture, lowers eyelid tension, and gives your focusing muscles a clean recovery reset after screen work.',
+        modeContext: {
+          pacer: 'Slow Blink Pacer encourages complete, soft blinks (~15/min) to recoat the eye surface.',
+          'rapid-blink': 'Rapid 10s Flush quickly stimulates fresh tear spread between focused sets.',
+          palming: 'Palming Blackout blocks light for gentle dark-rest recovery — cup palms over cheekbones, zero pressure on eyeballs.',
+          'body-scan': 'Orbital-Rim Relaxation releases tension only along the bony brow and cheek ridge — never press the eyeballs.',
+        },
+        expectation:
+          'Safe for contact-lens wearers and sensitive eyes: never press directly on closed eyelids.',
+        takeaway: (tab) => `Completed a calm ${tab} recovery reset.`,
+        nextStep:
+          'Leave the 20-20-20 timer on while working to keep eye comfort steady all day.',
       },
     },
   },
@@ -1399,6 +1713,60 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       staircasePath: '阶梯收敛路径',
       trialsReversals: (trials, rev) => `${trials} 次试次 · ${rev} 次反转`,
       switchCpd: '切换 CPD',
+      progressTurnsLeft: (rev, target, maxLeft) => `第 ${rev}/${target} 个拐点 · 最多剩 ${maxLeft} 次`,
+      almostDone: '即将完成！',
+      barelyVisibleHint: '几乎看不见是正常的——阈值正在锁定中，相信你的第一直觉。',
+      guideToggleTitle: '这项训练有什么用？',
+      guideBaseBenefit:
+        '训练视觉皮层 (V1) 的知觉学习与对比敏感度，帮助大脑在弱光、夜间驾驶与低对比度文字中分辨微弱边缘。不会改变屈光不正度数。',
+      guideCpdContext: {
+        3: '3 CPD 侧重大轮廓与弱光环境下的整体场景识别。',
+        6: '6 CPD（推荐）位于人眼对比敏感度峰值区，贴近日常阅读与屏幕舒适度。',
+        12: '12 CPD 强化精细纹理与锐利边缘的辨识能力。',
+      },
+      guideFlankersOn: '已开启侧向掩蔽干扰片：在目标两侧加入共线高对比斑块，训练轮廓整合能力。',
+      guideExpectation:
+        '条纹会刻意变淡直至几乎不可见；不确定时凭直觉选择，正是阶梯算法测出真实阈值的方式。',
+      interpretationHeading: '结果解读',
+      plainTakeaway: (thresholdPct, sensitivity) =>
+        `你辨识出了低至 ${thresholdPct}% 对比度的条纹（敏感度 ${sensitivity}——数值越高，对微弱细节越敏锐）。`,
+      bands: {
+        building: {
+          label: '基础建立中',
+          desc: '低对比知觉训练的良好起点，保持规律短时练习有助于大脑逐步适应。',
+        },
+        solid: {
+          label: '日常稳健区间',
+          desc: '在常见室内光照与屏幕对比度下具备良好的分辨表现。',
+        },
+        sharp: {
+          label: '敏锐低对比辨识',
+          desc: '对微弱边缘与细腻纹理差异有较强的捕捉能力。',
+        },
+        high: {
+          label: '高阶知觉敏感度',
+          desc: '在当前校准显示器上展现出出色的微弱对比辨识水平。',
+        },
+      },
+      trendBaseline: (cpd) => `已建立 ${cpd} CPD 基线记录，后续训练将在此追踪进步曲线。`,
+      trendNewBest: (prevBest) => `刷新个人最佳！此前最佳为 ${prevBest}。`,
+      trendImproved: (deltaPct, prev) => `比上次（${prev}）提升 +${deltaPct}%。`,
+      trendSteady: (prev) => `与上次（${prev}）基本持平。`,
+      trendSofter: (deltaPct, best) =>
+        `较上次变化 ${deltaPct}%（最佳：${best}）。眼疲劳或环境光变化都会引起正常波动。`,
+      qualityLocked: (rev) => `收敛稳定（已记录 ${rev} 次阈值拐点）。`,
+      qualityFloor: '已触及显示器可显示的最低对比度下限（约 0.4%），下次可尝试更高难度。',
+      qualityMaxTrials: '在锁定全部拐点前达到试次上限；下次可适当降低起始对比度以更快收敛。',
+      nextStepLabel: '建议下一步',
+      nextActions: {
+        'try-flankers': '下次可保持当前 CPD，开启「侧向掩蔽干扰片 (Flankers)」。',
+        'try-12cpd': '下次可尝试 12 CPD，补全精细细节段的对比敏感度曲线。',
+        'try-6cpd': '下次可升至 6 CPD，重点训练日常阅读核心频段。',
+        'lower-start': '适当调低起始对比度，让阶梯算法更快收敛。',
+        'repeat-steady': '每周保持 1–2 次短时练习，巩固稳定的对比敏感度表现。',
+      },
+      dailyVarianceNote:
+        '此为基于显示器校准的视觉体能区间参考，非临床诊断；结果会受环境光、屏幕亮度、视距与眼疲劳影响。',
     },
     vergence: {
       shellTitle: '双眼聚散（自由融合）',
@@ -1581,6 +1949,132 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
         strength: 'Gabor 对比力量',
         awareness: 'UFOV 周边觉察',
         cooldown: '掌捂全黑放松',
+      },
+    },
+    stationGuides: {
+      whyTitle: '这项训练有什么用？',
+      insightHeading: '本次训练小结',
+      nextStepLabel: '建议下一步',
+      conditioningNote: '仅作视觉体能训练参考，非医学诊断，不改变屈光不正度数。',
+      bands: {
+        building: '基础建立中',
+        solid: '稳健',
+        sharp: '敏锐',
+      },
+      warmup: {
+        benefit: '温和活动六条眼外肌并覆盖 32:9 超宽视野，缓解长时间近距离注视造成的僵硬感。',
+        centerReturnNote: '已开启回中停顿：每次保持后给予 1.5 秒呼气放松，降低疲劳。',
+        expectation: '保持头部静止、仅转动双眼；若出现拉扯痛感或头晕请立即停止。',
+        takeaway: (holdSec) => `已完成全部 8 个方向的等长保持热身（每个方向 ${holdSec} 秒）。`,
+        nextStep: '趁眼周肌肉热身舒展，可顺势进入「多轴扫视」或「平滑追踪」。',
+      },
+      cardio: {
+        benefit: '强化超宽视野下的快速扫视精度与反应速度，有助于阅读换行与大屏信息检索。',
+        modeContext: {
+          pro: '正向扫视训练迅速、干净地跳转到目标位置。',
+          anti: '反向扫视要求看向闪光相反方向，训练前额叶抑制控制。',
+          star: '十六角星将大幅度跨屏跳转与稳定节拍结合，提升节奏感。',
+        },
+        axisContext: '切换垂直、对角与四向轴线可均衡锻炼较少使用的眼动方向。',
+        expectation: '先追求准确再提升速度，两次反应之间可自然眨眼。',
+        proTakeaway: (rt, acc) => `平均反应时间 ${rt} ms，宽幅跳转准确率 ${acc}%。`,
+        antiTakeaway: (rt, acc) => `反向抑制扫视平均 ${rt} ms，准确率 ${acc}%。`,
+        starTakeaway: (beats, bpm) => `以 ${bpm} BPM 完成 ${beats} 次全幅星形节拍跳转。`,
+        trendBaseline: (mode) => `已建立 ${mode} 基线记录，下次将自动对比反应速度。`,
+        trendFaster: (deltaMs, prev) => `比上次（${prev} ms）快了 ${Math.abs(deltaMs)} ms。`,
+        trendSteady: (prev) => `与上次（${prev} ms）基本持平。`,
+        trendSlower: (deltaMs, prev) => `比上次（${prev} ms）慢 ${deltaMs} ms——疲劳时属正常波动。`,
+        nextActions: {
+          'try-anti': '下次可尝试「反向扫视」，挑战抑制控制与精准眼动。',
+          'try-star': '下次可尝试「十六角星」，训练全幅节奏耐力。',
+          'slow-steady': '先放松肩膀、稳定准确率，在两次闪光间自然眨眼。',
+          'widen-ecc': '可适当将离心角增加 2–4°，拓展宽视野扫视幅度。',
+          'increase-bpm': '跳转轻松流畅后，可将星形节拍提升 5–10 BPM。',
+        },
+      },
+      flow: {
+        benefit: '训练平滑追踪能力，让双眼随移动目标均匀滑动，减少生硬的跳动追赶。',
+        pathContext: {
+          sinusoidal: '正弦波训练柔和的水平加减速与边缘平滑转向。',
+          figure8: '8 字轨迹融合水平流动与轻柔的垂直交叉。',
+          lissajous: '利萨如曲线在多变复合角度下保持流畅追踪。',
+          bigH: '大 H 轨迹温和覆盖四角与外缘对角区域。',
+          circle: '圆形轨迹训练连续 360° 的眼外肌协同追踪。',
+        },
+        speedNote: (degPerSec) =>
+          degPerSec <= 20
+            ? '舒缓节奏——适合配合深呼吸完成丝滑追踪。'
+            : degPerSec <= 40
+            ? '运动节奏——兼顾追踪速度与平稳控制。'
+            : '冲刺节奏——保持放松；若感觉目光跳顿请适当降速。',
+        expectation: '保持头部静止并柔和呼气，可在不丢失目标的情况下轻柔眨眼。',
+        takeaway: (path, sec, speed) => `已连续 ${sec} 秒以 ${speed}°/s 完成 ${path} 平滑追踪。`,
+        nextStep: (speed) =>
+          speed < 30
+            ? '下次可尝试将速度提升 4–6°/s，或切换至「8 字轨迹」。'
+            : '下次可尝试「大 H」或「圆形」，均衡锻炼各个外缘追踪角度。',
+      },
+      awareness: {
+        benefit: '拓展周边分配注意 (UFOV)——在锁定中央任务的同时更敏锐地捕捉两侧动态线索。',
+        stimulusContext: {
+          shapes: '高对比图形有助于建立近、中、远三个环带的余光自信。',
+          gabor: '低对比 Gabor 斑为周边视野增加对比敏感度挑战。',
+        },
+        expectation: '不要特意扭眼去搜索闪光，保持盯住中央字母并用余光感知两侧。',
+        takeaway: (periphPct, centralPct) =>
+          `周边闪光命中率 ${periphPct}%，同时保持了 ${centralPct}% 的中央警觉率。`,
+        nextActions: {
+          'focus-center': '先稳住中央字母的专注度，再逐步兼顾远区闪光。',
+          'train-far': '远区命中率略低——放松凝视，不要眯眼，自然拓宽余光范围。',
+          'try-gabor': '图形表现出色！下次可切换「低对比 Gabor 斑」增加难度。',
+          'repeat-steady': '分配注意很均衡！每周保持 1–2 次短时巩固即可。',
+        },
+      },
+      vergence: {
+        benefit: '锻炼双眼协同汇聚与散开（聚散功能），提升近中距离阅读时的双眼对焦舒适度。',
+        modeContext: {
+          convergence: '集合（交叉融合）温和练习将焦点落在屏幕略前方。',
+          divergence: '散开（平行融合）放松视线，仿佛穿透屏幕看向远方地平线。',
+          rock: '聚散交替每 15 秒切换方向，强化双眼融合弹性。',
+        },
+        pointerAssistNote: '已开启指示杆辅助：将杆尖置于提示距离处，为双眼提供真实空间锚点。',
+        expectation: '如感到眼胀、头痛或持续重影请立即停止，切勿强行融合。',
+        takeaway: (mode, sec, sep) => `已完成 ${sec} 秒 ${mode} 练习（分离角 ${sep}°）。`,
+        nextStep: '结束后可接一次「慢眨眼」或「远眺」，让双眼聚散系统彻底放松。',
+      },
+      accommodate: {
+        benefit: '练习近↔远顺畅切换的调节灵活性，缓解长时间盯屏后的对焦发僵感。',
+        cadenceNote: (sec) =>
+          sec <= 2
+            ? '较快节奏——仅在近远目标都能轻松变清晰时使用。'
+            : `稳健的 ${sec} 秒节奏，给每次焦距切换留出清晰对焦时间。`,
+        expectation: '等待字母自然清晰，避免用力眯眼硬看。',
+        takeaway: (cycles, sec) => `以 ${sec} 秒节奏完成了 ${cycles} 组近↔远对焦切换。`,
+        nextStep: '练完顺势望向窗外 20 秒，让睫状肌充分放松。',
+      },
+      pointer: {
+        benefit: '借助手持指示杆/旗杆尖端引入真实 3D 深度锚点，锻炼近远切换、注视稳定与空间感。',
+        modeContext: {
+          pushups: '三段深度推举在杆尖、屏幕字母与宁静远景地标之间顺畅切换。',
+          spirals: '深度螺旋随手臂前后伸缩，在立体空间描绘舒展的圆环轨迹。',
+          vor: '前庭眼动 (VOR) 在轻轻转头时稳住对杆尖的凝视。',
+          'split-depth': '双层深度在注视前景杆尖时用余光捕捉远端两侧闪光。',
+        },
+        expectation: '请确保挥杆时与显示器保持安全距离；若转头出现头晕请立即停下。',
+        takeaway: (mode, sec) => `已完成 ${sec} 秒 ${mode} 立体深度训练。`,
+        nextStep: '可在不同日子交替练习推举、螺旋与 VOR，让深度训练更丰富有趣。',
+      },
+      cooldown: {
+        benefit: '恢复泪膜湿润、释放眼睑紧绷感，为高强度视觉训练画上舒缓的恢复句号。',
+        modeContext: {
+          pacer: '慢眨眼引导（约 15 次/分）促进完整柔顺眨眼，重新润泽眼表。',
+          'rapid-blink': '10 秒快眨在组间快速促进泪液铺展，驱散干涩感。',
+          palming: '掌捂全黑隔绝光线进行暗室放松——掌心轻罩颧骨，对眼球保持零压迫。',
+          'body-scan': '眼眶放松仅轻触眉弓与眼眶骨缘，切勿直接按压眼球。',
+        },
+        expectation: '隐形眼镜与敏感眼人群同样适用：切勿直接按压闭合的眼皮。',
+        takeaway: (tab) => `已完成一次舒缓的「${tab}」眼部恢复。`,
+        nextStep: '工作时建议保持 20-20-20 后台提醒开启，全天维持舒适用眼。',
       },
     },
   },

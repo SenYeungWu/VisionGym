@@ -4,6 +4,8 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Circle, Infinity as InfinityIcon, Play, RotateCcw, Volume2, Waves } from 'lucide-react';
 import { WorkoutShell } from '@/components/WorkoutShell';
 import { ComfortRating } from '@/components/ComfortRating';
+import { StationGuideCard } from '@/components/StationGuideCard';
+import { StationInsightCard } from '@/components/StationInsightCard';
 import { useVisionGym } from '@/context/VisionGymContext';
 import { degToPx } from '@/lib/calibration';
 import { formatDuration } from '@/lib/routine';
@@ -327,7 +329,7 @@ export function FlowWorkout({
 
       {(phase === 'setup' || configOpen) && (
         <div className="fixed inset-0 z-20 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-lg rounded-2xl border border-white/12 bg-[#12151c]/95 p-6 shadow-2xl">
+          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-white/12 bg-[#12151c]/95 p-6 shadow-2xl">
             <div className="mb-4 flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-500/15 text-sky-400">
@@ -349,6 +351,14 @@ export function FlowWorkout({
             </div>
 
             <div className="space-y-4">
+              <StationGuideCard
+                title={t.stationGuides.whyTitle}
+                benefit={t.stationGuides.flow.benefit}
+                contextNote={t.stationGuides.flow.pathContext[pathType]}
+                extraNote={t.stationGuides.flow.speedNote(angularSpeedDegPerSec)}
+                expectation={t.stationGuides.flow.expectation}
+              />
+
               <div>
                 <span className="mb-1.5 block text-xs font-medium text-zinc-300">
                   {t.flow.trackPath}
@@ -479,7 +489,7 @@ export function FlowWorkout({
 
       {phase === 'summary' && (
         <div className="fixed inset-0 z-20 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl border border-white/12 bg-[#12151c] p-6 shadow-2xl">
+          <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-white/12 bg-[#12151c] p-6 shadow-2xl">
             <p className="text-xs font-semibold uppercase tracking-widest text-sky-400">
               {t.flow.summaryKicker} {savedFlag ? `· ${t.common.saved}` : ''}
             </p>
@@ -487,6 +497,21 @@ export function FlowWorkout({
             <p className="mt-2 text-sm text-zinc-400">
               {t.flow.summaryDesc(t.flow.paths[pathType], durationSec, angularSpeedDegPerSec)}
             </p>
+
+            <div className="mt-4">
+              <StationInsightCard
+                heading={t.stationGuides.insightHeading}
+                badgeTone="sky"
+                takeaway={t.stationGuides.flow.takeaway(
+                  t.flow.paths[pathType],
+                  durationSec,
+                  angularSpeedDegPerSec
+                )}
+                nextStepLabel={t.stationGuides.nextStepLabel}
+                nextStep={t.stationGuides.flow.nextStep(angularSpeedDegPerSec)}
+                footnote={t.stationGuides.conditioningNote}
+              />
+            </div>
 
             <div className="mt-4">
               <ComfortRating

@@ -4,6 +4,8 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Move3d, Play, RotateCcw, Volume2 } from 'lucide-react';
 import { WorkoutShell } from '@/components/WorkoutShell';
 import { ComfortRating } from '@/components/ComfortRating';
+import { StationGuideCard } from '@/components/StationGuideCard';
+import { StationInsightCard } from '@/components/StationInsightCard';
 import { useVisionGym } from '@/context/VisionGymContext';
 import { playGentleChime, playSoftTick } from '@/lib/audio';
 import { clamp, degToPx, eccentricityDegToPx } from '@/lib/calibration';
@@ -716,7 +718,7 @@ export function PointerWorkout() {
 
       {phase === 'setup' && (
         <div className="fixed inset-0 z-20 flex items-center justify-center bg-black/45 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-xl rounded-2xl border border-white/12 bg-[#12151c]/92 p-6 shadow-2xl">
+          <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-white/12 bg-[#12151c]/92 p-6 shadow-2xl">
             <div className="mb-4 flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-500/15 text-teal-300">
@@ -742,6 +744,13 @@ export function PointerWorkout() {
             </div>
 
             <div className="space-y-4">
+              <StationGuideCard
+                title={t.stationGuides.whyTitle}
+                benefit={t.stationGuides.pointer.benefit}
+                contextNote={t.stationGuides.pointer.modeContext[drillMode]}
+                expectation={t.stationGuides.pointer.expectation}
+              />
+
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {MODES.map((m) => (
                   <button
@@ -859,7 +868,7 @@ export function PointerWorkout() {
 
       {phase === 'summary' && (
         <div className="fixed inset-0 z-20 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl border border-white/12 bg-[#12151c] p-6 shadow-2xl">
+          <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-white/12 bg-[#12151c] p-6 shadow-2xl">
             <p className="text-xs font-semibold uppercase tracking-widest text-teal-300">
               {t.pointer.summaryKicker} {savedFlag ? `· ${t.common.saved}` : ''}
             </p>
@@ -870,6 +879,19 @@ export function PointerWorkout() {
               {t.pointer.summaryDesc(t.pointer.modes[drillMode].title, totalDurationSec)}
               {drillMode === 'split-depth' ? ` · ${t.pointer.flashesObserved(flashesShown)}` : ''}
             </p>
+            <div className="mt-4">
+              <StationInsightCard
+                heading={t.stationGuides.insightHeading}
+                badgeTone="teal"
+                takeaway={t.stationGuides.pointer.takeaway(
+                  t.pointer.modes[drillMode].title,
+                  totalDurationSec
+                )}
+                nextStepLabel={t.stationGuides.nextStepLabel}
+                nextStep={t.stationGuides.pointer.nextStep}
+                footnote={t.stationGuides.conditioningNote}
+              />
+            </div>
             <div className="mt-4">
               <ComfortRating
                 label={t.common.postComfortLabel}

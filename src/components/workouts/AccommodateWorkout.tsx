@@ -4,6 +4,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Focus, Play, RotateCcw, Volume2 } from 'lucide-react';
 import { WorkoutShell } from '@/components/WorkoutShell';
 import { ComfortRating } from '@/components/ComfortRating';
+import { StationGuideCard } from '@/components/StationGuideCard';
+import { StationInsightCard } from '@/components/StationInsightCard';
 import { useVisionGym } from '@/context/VisionGymContext';
 import { playGentleChime, playSoftTick } from '@/lib/audio';
 import { clamp, degToPx } from '@/lib/calibration';
@@ -223,7 +225,7 @@ export function AccommodateWorkout({
 
       {phase === 'setup' && (
         <div className="fixed inset-0 z-20 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-lg rounded-2xl border border-white/12 bg-[#12151c]/95 p-6 shadow-2xl">
+          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-white/12 bg-[#12151c]/95 p-6 shadow-2xl">
             <div className="mb-4 flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-500/15 text-orange-300">
@@ -245,6 +247,13 @@ export function AccommodateWorkout({
             </div>
 
             <div className="space-y-4">
+              <StationGuideCard
+                title={t.stationGuides.whyTitle}
+                benefit={t.stationGuides.accommodate.benefit}
+                contextNote={t.stationGuides.accommodate.cadenceNote(cadenceSec)}
+                expectation={t.stationGuides.accommodate.expectation}
+              />
+
               <div>
                 <div className="mb-1 flex justify-between text-xs">
                   <span className="font-medium text-zinc-300">{t.accommodate.letterHeight}</span>
@@ -342,7 +351,7 @@ export function AccommodateWorkout({
 
       {phase === 'summary' && (
         <div className="fixed inset-0 z-20 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl border border-white/12 bg-[#12151c] p-6 shadow-2xl">
+          <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-white/12 bg-[#12151c] p-6 shadow-2xl">
             <p className="text-xs font-semibold uppercase tracking-widest text-orange-300">
               {t.accommodate.summaryKicker} {savedFlag ? `· ${t.common.saved}` : ''}
             </p>
@@ -350,6 +359,16 @@ export function AccommodateWorkout({
               {t.accommodate.summaryTitle(targetCycles)}
             </h2>
             <p className="mt-1 text-xs text-zinc-400">{t.accommodate.summaryDesc(cadenceSec)}</p>
+            <div className="mt-4">
+              <StationInsightCard
+                heading={t.stationGuides.insightHeading}
+                badgeTone="amber"
+                takeaway={t.stationGuides.accommodate.takeaway(targetCycles, cadenceSec)}
+                nextStepLabel={t.stationGuides.nextStepLabel}
+                nextStep={t.stationGuides.accommodate.nextStep}
+                footnote={t.stationGuides.conditioningNote}
+              />
+            </div>
             <div className="mt-4">
               <ComfortRating
                 label={t.common.postComfortLabel}

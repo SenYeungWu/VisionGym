@@ -4,6 +4,8 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Compass, Play, RotateCcw, Volume2 } from 'lucide-react';
 import { WorkoutShell } from '@/components/WorkoutShell';
 import { ComfortRating } from '@/components/ComfortRating';
+import { StationGuideCard } from '@/components/StationGuideCard';
+import { StationInsightCard } from '@/components/StationInsightCard';
 import { useVisionGym } from '@/context/VisionGymContext';
 import { playGentleChime, playSoftTick } from '@/lib/audio';
 import { clamp, eccentricityDegToPx } from '@/lib/calibration';
@@ -383,7 +385,7 @@ export function WarmupWorkout({
 
       {phase === 'setup' && (
         <div className="fixed inset-0 z-20 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-lg rounded-2xl border border-white/12 bg-[#12151c]/95 p-6 shadow-2xl">
+          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-white/12 bg-[#12151c]/95 p-6 shadow-2xl">
             <div className="mb-4 flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-500/15 text-teal-300">
@@ -405,6 +407,13 @@ export function WarmupWorkout({
             </div>
 
             <div className="space-y-4">
+              <StationGuideCard
+                title={t.stationGuides.whyTitle}
+                benefit={t.stationGuides.warmup.benefit}
+                contextNote={returnToCenter ? t.stationGuides.warmup.centerReturnNote : undefined}
+                expectation={t.stationGuides.warmup.expectation}
+              />
+
               <div>
                 <span className="mb-1.5 block text-xs font-medium text-zinc-300">
                   {t.warmup.holdDuration}
@@ -478,12 +487,22 @@ export function WarmupWorkout({
 
       {phase === 'summary' && (
         <div className="fixed inset-0 z-20 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl border border-white/12 bg-[#12151c] p-6 shadow-2xl">
+          <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-white/12 bg-[#12151c] p-6 shadow-2xl">
             <p className="text-xs font-semibold uppercase tracking-widest text-teal-300">
               {t.warmup.summaryKicker} {savedFlag ? `· ${t.common.saved}` : ''}
             </p>
             <h2 className="mt-1 text-2xl font-bold text-white">{t.warmup.summaryTitle}</h2>
             <p className="mt-1 text-xs text-zinc-400">{t.warmup.summaryDesc(holdSeconds)}</p>
+            <div className="mt-4">
+              <StationInsightCard
+                heading={t.stationGuides.insightHeading}
+                badgeTone="teal"
+                takeaway={t.stationGuides.warmup.takeaway(holdSeconds)}
+                nextStepLabel={t.stationGuides.nextStepLabel}
+                nextStep={t.stationGuides.warmup.nextStep}
+                footnote={t.stationGuides.conditioningNote}
+              />
+            </div>
             <div className="mt-4">
               <ComfortRating
                 label={t.common.postComfortLabel}

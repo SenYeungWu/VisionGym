@@ -3,9 +3,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Eye, Play, Radar, RotateCcw, Volume2 } from 'lucide-react';
 import { WorkoutShell } from '@/components/WorkoutShell';
+import { StationGuideCard } from '@/components/StationGuideCard';
+import { StationInsightCard } from '@/components/StationInsightCard';
 import { useVisionGym } from '@/context/VisionGymContext';
 import { clamp, eccentricityDegToPx } from '@/lib/calibration';
 import { createGaborImageData } from '@/lib/gabor';
+import { interpretAwarenessResult } from '@/lib/interpretation';
 import type { AwarenessStimulusType, EccentricityBandStat } from '@/lib/types';
 
 type Phase = 'setup' | 'running' | 'summary';
@@ -471,7 +474,7 @@ export function AwarenessWorkout() {
 
       {(phase === 'setup' || configOpen) && (
         <div className="fixed inset-0 z-20 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-lg rounded-2xl border border-white/12 bg-[#12151c]/95 p-6 shadow-2xl">
+          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-white/12 bg-[#12151c]/95 p-6 shadow-2xl">
             <div className="mb-4 flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-500/15 text-violet-400">
@@ -507,6 +510,13 @@ export function AwarenessWorkout() {
             </div>
 
             <div className="space-y-4">
+              <StationGuideCard
+                title={t.stationGuides.whyTitle}
+                benefit={t.stationGuides.awareness.benefit}
+                contextNote={t.stationGuides.awareness.stimulusContext[stimulusType]}
+                expectation={t.stationGuides.awareness.expectation}
+              />
+
               <div>
                 <span className="mb-1.5 block text-xs font-medium text-zinc-300">
                   {t.awareness.peripheralStimulus}
@@ -640,7 +650,7 @@ export function AwarenessWorkout() {
 
       {phase === 'summary' && (
         <div className="fixed inset-0 z-20 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl border border-white/12 bg-[#12151c] p-6 shadow-2xl">
+          <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-white/12 bg-[#12151c] p-6 shadow-2xl">
             <p className="text-xs font-semibold uppercase tracking-widest text-violet-400">
               {t.awareness.summaryKicker} {savedFlag ? `· ${t.common.saved}` : ''}
             </p>
@@ -674,6 +684,41 @@ export function AwarenessWorkout() {
                 {centralHits}/{centralTotal})
               </span>
             </div>
+
+            {(() => {
+              const totalPeriph = bandStats.reduce((sum, s) => sum + s.total, 0);
+              const totalHits = bandStats.reduce((sum, s) => sum + s.hits, 0);
+              const periphPct = totalPeriph > 0 ? Math.round((totalHits / totalPeriph) * 100) : 0;
+              const farStat = bandStats.find((s) => s.band === 'far');
+              const farPct = farStat ? farStat.hitRatePct : periphPct;
+              const centralPct =
+                centralTotal > 0 ? Math.round((centralHits / centralTotal) * 100) : 100;
+              const insight = interpretAwarenessResult({
+                periphAccPct: periphPct,
+                farAccPct: farPct,
+                centralAccPct: centralPct,
+                stimulusType,
+              });
+              return (
+                <div className="mt-4">
+                  <StationInsightCard
+                    heading={t.stationGuides.insightHeading}
+                    badgeLabel={t.stationGuides.bands[insight.band]}
+                    badgeTone={
+                      insight.band === 'sharp'
+                        ? 'emerald'
+                        : insight.band === 'solid'
+                        ? 'violet'
+                        : 'sky'
+                    }
+                    takeaway={t.stationGuides.awareness.takeaway(periphPct, centralPct)}
+                    nextStepLabel={t.stationGuides.nextStepLabel}
+                    nextStep={t.stationGuides.awareness.nextActions[insight.nextAction]}
+                    footnote={t.stationGuides.conditioningNote}
+                  />
+                </div>
+              );
+            })()}
 
             <div className="mt-6 flex gap-2">
               <button

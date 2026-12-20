@@ -4,6 +4,8 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Eye, Play, RotateCcw, Volume2 } from 'lucide-react';
 import { WorkoutShell } from '@/components/WorkoutShell';
 import { ComfortRating } from '@/components/ComfortRating';
+import { StationGuideCard } from '@/components/StationGuideCard';
+import { StationInsightCard } from '@/components/StationInsightCard';
 import { useVisionGym } from '@/context/VisionGymContext';
 import { playGentleChime, playSoftTick } from '@/lib/audio';
 import {
@@ -413,7 +415,7 @@ export function VergenceWorkout({ circuitBanner, onCircuitNext }: VergenceWorkou
 
       {phase === 'setup' && (
         <div className="fixed inset-0 z-20 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-xl rounded-2xl border border-white/12 bg-[#12151c]/95 p-6 shadow-2xl">
+          <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-white/12 bg-[#12151c]/95 p-6 shadow-2xl">
             <div className="mb-4 flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-pink-500/15 text-pink-300">
@@ -443,6 +445,18 @@ export function VergenceWorkout({ circuitBanner, onCircuitNext }: VergenceWorkou
             </div>
 
             <div className="space-y-4">
+              <StationGuideCard
+                title={t.stationGuides.whyTitle}
+                benefit={t.stationGuides.vergence.benefit}
+                contextNote={t.stationGuides.vergence.modeContext[mode]}
+                extraNote={
+                  mode !== 'divergence' && pointerAssist
+                    ? t.stationGuides.vergence.pointerAssistNote
+                    : undefined
+                }
+                expectation={t.stationGuides.vergence.expectation}
+              />
+
               <div>
                 <span className="mb-1.5 block text-xs font-medium text-zinc-300">
                   {t.vergence.fusionMode}
@@ -586,7 +600,7 @@ export function VergenceWorkout({ circuitBanner, onCircuitNext }: VergenceWorkou
 
       {phase === 'summary' && (
         <div className="fixed inset-0 z-20 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl border border-white/12 bg-[#12151c] p-6 shadow-2xl">
+          <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-white/12 bg-[#12151c] p-6 shadow-2xl">
             <p className="text-xs font-semibold uppercase tracking-widest text-pink-300">
               {t.vergence.summaryKicker} {savedFlag ? `· ${t.common.saved}` : ''}
             </p>
@@ -598,6 +612,20 @@ export function VergenceWorkout({ circuitBanner, onCircuitNext }: VergenceWorkou
                 t.vergence.styles[targetStyle]
               )}
             </p>
+            <div className="mt-4">
+              <StationInsightCard
+                heading={t.stationGuides.insightHeading}
+                badgeTone="rose"
+                takeaway={t.stationGuides.vergence.takeaway(
+                  t.vergence.modes[mode].title,
+                  durationSec,
+                  separationDeg.toFixed(1)
+                )}
+                nextStepLabel={t.stationGuides.nextStepLabel}
+                nextStep={t.stationGuides.vergence.nextStep}
+                footnote={t.stationGuides.conditioningNote}
+              />
+            </div>
             <div className="mt-4">
               {mode !== 'divergence' && (
                 <label className="flex cursor-pointer items-center justify-between rounded-xl border border-emerald-400/25 bg-emerald-500/5 px-3.5 py-2.5 text-xs">
