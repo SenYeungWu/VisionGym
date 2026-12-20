@@ -32,6 +32,12 @@ export function CooldownOverlay() {
     prevBreakRef.current = isBreakActive;
   }, [isBreakActive, breakSecondsLeft, speak]);
 
+  useEffect(() => {
+    if (isWorkoutActive && cooldown.blinkRemindersEnabled && !isBreakActive && blinkPulseId > 0) {
+      speak('blink_exhale', { interrupt: false });
+    }
+  }, [blinkPulseId, cooldown.blinkRemindersEnabled, isBreakActive, isWorkoutActive, speak]);
+
   const progress = Math.min(
     1,
     Math.max(0, 1 - breakSecondsLeft / Math.max(1, cooldown.breakDurationSec))

@@ -7,6 +7,20 @@ export const VOICE_CUES = voiceCues as Record<VoiceCueId, Record<Locale, string>
 let activeAudio: HTMLAudioElement | null = null;
 const audioCache = new Map<string, HTMLAudioElement>();
 
+export function isVoicePlaying(): boolean {
+  if (activeAudio && !activeAudio.paused && !activeAudio.ended) {
+    return true;
+  }
+  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+    try {
+      return window.speechSynthesis.speaking;
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
 export function stopVoice(): void {
   if (activeAudio) {
     try {
@@ -57,6 +71,8 @@ function speakWithWebSpeech(text: string, locale: Locale, volume = 0.85): void {
 export interface SpeakOptions {
   enabled?: boolean;
   volume?: number;
+  /** If false, skip playback when another voice cue is already playing. Defaults to true. */
+  interrupt?: boolean;
 }
 
 /**
@@ -68,11 +84,15 @@ export function speakCue(
   locale: Locale,
   options: SpeakOptions = {}
 ): void {
-  const { enabled = true, volume = 0.85 } = options;
+  const { enabled = true, volume = 0.85, interrupt = true } = options;
   if (!enabled || typeof window === 'undefined') return;
 
   const entry = VOICE_CUES[cueId];
   if (!entry) return;
+
+  if (!interrupt && isVoicePlaying()) {
+    return;
+  }
 
   stopVoice();
 
@@ -84,6 +104,11 @@ export function speakCue(
       audio.preload = 'auto';
       audioCache.set(src, audio);
     }
+    audio.onended = () => {
+      if (activeAudio === audio) {
+        activeAudio = null;
+      }
+    };
     audio.volume = Math.min(1, Math.max(0.05, volume));
     audio.currentTime = 0;
     activeAudio = audio;
@@ -97,7 +122,10 @@ export function speakCue(
 
     const playPromise = audio.play();
     if (playPromise && typeof playPromise.catch === 'function') {
-      playPromise.catch(() => {
+      playPromise.catch((err: unknown) => {
+        if (err instanceof DOMException && err.name === 'AbortError') {
+          return;
+        }
         fallback();
       });
     }

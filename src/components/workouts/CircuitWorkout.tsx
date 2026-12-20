@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { CheckCircle2, Play, SkipBack, SkipForward } from 'lucide-react';
 import { useVisionGym } from '@/context/VisionGymContext';
@@ -20,10 +20,16 @@ const PLAN_STEPS: Record<CircuitPlan, StepKey[]> = {
 };
 
 export function CircuitWorkout() {
-  const { t } = useVisionGym();
+  const { t, speak } = useVisionGym();
   const [plan, setPlan] = useState<CircuitPlan | null>(null);
   const [stepIdx, setStepIdx] = useState(0);
   const [done, setDone] = useState(false);
+
+  useEffect(() => {
+    if (done) {
+      speak('complete');
+    }
+  }, [done, speak]);
 
   if (!plan) {
     return (

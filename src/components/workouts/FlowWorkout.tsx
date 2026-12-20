@@ -101,6 +101,12 @@ export function FlowWorkout({
   }, [phase, setWorkoutActive]);
 
   useEffect(() => {
+    if (phase === 'summary') {
+      speak('complete');
+    }
+  }, [phase, speak]);
+
+  useEffect(() => {
     return () => stopSpeech();
   }, [stopSpeech]);
 
@@ -129,11 +135,10 @@ export function FlowWorkout({
     if (finishedRef.current) return;
     finishedRef.current = true;
     setPhase('summary');
-    speak('complete');
     const id = `flow-${Date.now()}`;
     setSessionId(id);
     await persistSession(id, postComfort);
-  }, [persistSession, postComfort, speak]);
+  }, [persistSession, postComfort]);
 
   const handlePostComfort = useCallback(
     (rating: number) => {

@@ -70,6 +70,12 @@ export function AccommodateWorkout({
   }, [phase, setWorkoutActive]);
 
   useEffect(() => {
+    if (phase === 'summary') {
+      speak('complete');
+    }
+  }, [phase, speak]);
+
+  useEffect(() => {
     return () => stopSpeech();
   }, [stopSpeech]);
 
@@ -118,7 +124,6 @@ export function AccommodateWorkout({
         if (next >= totalSteps) {
           clearInterval(interval);
           playGentleChime(528, 0.85);
-          speak('complete');
           const id = `accommodate-${Date.now()}`;
           setSessionId(id);
           setPhase('summary');

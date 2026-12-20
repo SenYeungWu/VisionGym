@@ -92,6 +92,12 @@ export function AwarenessWorkout() {
   }, [phase, setWorkoutActive]);
 
   useEffect(() => {
+    if (phase === 'summary') {
+      speak('complete');
+    }
+  }, [phase, speak]);
+
+  useEffect(() => {
     return () => stopSpeech();
   }, [stopSpeech]);
 
@@ -99,7 +105,6 @@ export function AwarenessWorkout() {
     if (finishedRef.current) return;
     finishedRef.current = true;
     setPhase('summary');
-    speak('complete');
 
     const counters = bandCountersRef.current;
     const stats: EccentricityBandStat[] = (['near', 'mid', 'far'] as Band[]).map((band) => {
@@ -142,7 +147,7 @@ export function AwarenessWorkout() {
       },
     });
     setSavedFlag(true);
-  }, [bandAngles, logSession, speak, stimulusType, t.awareness.bandFar, t.awareness.bandMid, t.awareness.bandNear]);
+  }, [bandAngles, logSession, stimulusType, t.awareness.bandFar, t.awareness.bandMid, t.awareness.bandNear]);
 
   const startSet = useCallback(() => {
     flashesIssuedRef.current = 0;

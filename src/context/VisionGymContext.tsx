@@ -36,7 +36,7 @@ import {
   saveVoiceEnabled,
 } from '@/lib/db';
 import { getTranslations, type Translations } from '@/lib/i18n';
-import { speakCue, stopVoice, type VoiceCueId } from '@/lib/voice';
+import { preloadCues, speakCue, stopVoice, type VoiceCueId } from '@/lib/voice';
 import type {
   CalibrationSettings,
   ContrastThresholdRecord,
@@ -53,7 +53,7 @@ interface VisionGymContextValue {
   toggleLocale: () => void;
   voiceEnabled: boolean;
   toggleVoice: () => void;
-  speak: (cueId: VoiceCueId) => void;
+  speak: (cueId: VoiceCueId, opts?: { interrupt?: boolean }) => void;
   stopSpeech: () => void;
   calibration: CalibrationSettings;
   ppd: number;
@@ -199,9 +199,15 @@ export function VisionGymProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  useEffect(() => {
+    if (hydrated) {
+      preloadCues(['complete', 'blink_exhale'], locale);
+    }
+  }, [hydrated, locale]);
+
   const speak = useCallback(
-    (cueId: VoiceCueId) => {
-      speakCue(cueId, locale, { enabled: voiceEnabled });
+    (cueId: VoiceCueId, opts?: { interrupt?: boolean }) => {
+      speakCue(cueId, locale, { enabled: voiceEnabled, interrupt: opts?.interrupt });
     },
     [locale, voiceEnabled]
   );

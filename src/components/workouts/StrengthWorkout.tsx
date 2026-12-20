@@ -63,6 +63,12 @@ export function StrengthWorkout() {
   }, [phase, setWorkoutActive]);
 
   useEffect(() => {
+    if (phase === 'summary') {
+      speak('complete');
+    }
+  }, [phase, speak]);
+
+  useEffect(() => {
     return () => stopSpeech();
   }, [stopSpeech]);
 
@@ -198,7 +204,6 @@ export function StrengthWorkout() {
     setFinalThreshold(threshold);
     setStimulusVisible(false);
     setPhase('summary');
-    speak('complete');
 
     await Promise.all([
       logSession({
@@ -230,7 +235,7 @@ export function StrengthWorkout() {
     ]);
 
     setSavedFlag(true);
-  }, [clearTimer, flankersEnabled, logContrastThreshold, logSession, spatialFrequencyCpd, speak]);
+  }, [clearTimer, flankersEnabled, logContrastThreshold, logSession, spatialFrequencyCpd]);
 
   const startSet = useCallback(() => {
     const sc = new AdaptiveStaircase({

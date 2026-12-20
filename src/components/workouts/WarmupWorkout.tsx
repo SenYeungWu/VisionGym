@@ -77,6 +77,12 @@ export function WarmupWorkout({
   }, [phase, setWorkoutActive]);
 
   useEffect(() => {
+    if (phase === 'summary') {
+      speak('complete');
+    }
+  }, [phase, speak]);
+
+  useEffect(() => {
     return () => stopSpeech();
   }, [stopSpeech]);
 
@@ -301,7 +307,6 @@ export function WarmupWorkout({
             } else if (!finishedRef.current) {
               finishedRef.current = true;
               playGentleChime(528, 0.85);
-              speak('complete');
               const id = `warmup-${Date.now()}`;
               setSessionId(id);
               setPhase('summary');

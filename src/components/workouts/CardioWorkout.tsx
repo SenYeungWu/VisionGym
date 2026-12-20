@@ -149,6 +149,12 @@ export function CardioWorkout({
   }, [phase, setWorkoutActive]);
 
   useEffect(() => {
+    if (phase === 'summary') {
+      speak('complete');
+    }
+  }, [phase, speak]);
+
+  useEffect(() => {
     return () => stopSpeech();
   }, [stopSpeech]);
 
@@ -234,12 +240,11 @@ export function CardioWorkout({
     async (allResults: TrialResult[]) => {
       clearPendingTimer();
       setPhase('summary');
-      speak('complete');
       const id = `cardio-${Date.now()}`;
       setSessionId(id);
       await persistSession(allResults, id, postComfort);
     },
-    [clearPendingTimer, persistSession, postComfort, speak]
+    [clearPendingTimer, persistSession, postComfort]
   );
 
   const handlePostComfort = useCallback(
@@ -306,7 +311,6 @@ export function CardioWorkout({
         clearInterval(beatTimer);
         clearInterval(clockTimer);
         playGentleChime(528, 0.85);
-        speak('complete');
         const id = `cardio-${Date.now()}`;
         setSessionId(id);
         setPhase('summary');
