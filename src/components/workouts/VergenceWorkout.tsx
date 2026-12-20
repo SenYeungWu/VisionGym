@@ -418,6 +418,7 @@ export function VergenceWorkout({ circuitBanner, onCircuitNext }: VergenceWorkou
       phaseLabel={t.vergence.phaseLabel}
       accentColor="#f472b6"
       isRunning={phase === 'running'}
+      musicMood="deep-focus"
       circuitBanner={circuitBanner}
       hudStats={
         <>

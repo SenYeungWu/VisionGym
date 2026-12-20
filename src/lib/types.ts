@@ -1,5 +1,11 @@
 export type Locale = 'en' | 'zh';
 export type AgeGroup = 'none' | '18-29' | '30-44' | '45-59' | '60+';
+export type MusicMood =
+  | 'morning-breath'
+  | 'crisp-pulse'
+  | 'liquid-flow'
+  | 'deep-focus'
+  | 'twilight-rest';
 export type UnitSystem = 'imperial' | 'metric';
 export type CurvatureRadiusMm = 0 | 1000 | 1800;
 export type WorkoutModule =

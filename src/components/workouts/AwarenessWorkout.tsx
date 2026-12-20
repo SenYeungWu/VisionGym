@@ -456,6 +456,7 @@ export function AwarenessWorkout() {
       phaseLabel={t.awareness.phaseLabel}
       accentColor="#a78bfa"
       isRunning={phase === 'running'}
+      musicMood="crisp-pulse"
       configOpen={configOpen}
       onToggleConfig={phase === 'running' ? () => setConfigOpen((o) => !o) : undefined}
       hudStats={

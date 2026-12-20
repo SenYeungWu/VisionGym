@@ -404,6 +404,7 @@ export function StrengthWorkout() {
       phaseLabel={t.strength.phaseLabel}
       accentColor="#fbbf24"
       isRunning={phase === 'running'}
+      musicMood="deep-focus"
       configOpen={configOpen}
       onToggleConfig={phase === 'running' ? () => setConfigOpen((o) => !o) : undefined}
       hudStats={

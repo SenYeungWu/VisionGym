@@ -54,6 +54,10 @@ export interface Translations {
     voiceOn: string;
     voiceOff: string;
     voiceToggleTitle: string;
+    musicOn: string;
+    musicOff: string;
+    musicToggleTitle: string;
+    musicVolumeAria: string;
     listenIntro: string;
     timerOff: string;
     dayStreak: (days: number) => string;
@@ -597,6 +601,10 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       voiceOn: 'Voice',
       voiceOff: 'Muted',
       voiceToggleTitle: 'Toggle natural-voice audio coach',
+      musicOn: 'Music',
+      musicOff: 'No Music',
+      musicToggleTitle: 'Toggle ambient background music',
+      musicVolumeAria: 'Background music volume',
       listenIntro: 'Listen',
       timerOff: 'Timer off',
       dayStreak: (days) => `${days} day streak`,
@@ -1427,6 +1435,10 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       voiceOn: '语音开',
       voiceOff: '静音',
       voiceToggleTitle: '开启 / 关闭自然语音指导',
+      musicOn: '音乐开',
+      musicOff: '无音乐',
+      musicToggleTitle: '开启 / 关闭背景舒缓音乐',
+      musicVolumeAria: '背景音乐音量',
       listenIntro: '听引导',
       timerOff: '计时关闭',
       dayStreak: (days) => `连续 ${days} 天`,

@@ -11,6 +11,7 @@ import {
   Focus,
   Languages,
   Move3d,
+  Music,
   Play,
   Radar,
   Ruler,
@@ -198,6 +199,8 @@ export default function GymFloorPage() {
     toggleLocale,
     voiceEnabled,
     toggleVoice,
+    musicEnabled,
+    toggleMusic,
     calibration,
     ppd,
     horizontalFovDeg,
@@ -277,6 +280,21 @@ export default function GymFloorPage() {
           >
             {voiceEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
             <span>{voiceEnabled ? t.common.voiceOn : t.common.voiceOff}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={toggleMusic}
+            className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+              musicEnabled
+                ? 'border-sky-400/35 bg-sky-500/10 text-sky-200 hover:bg-sky-500/20'
+                : 'border-white/15 bg-white/5 text-zinc-400 hover:bg-white/15 hover:text-zinc-200'
+            }`}
+            title={t.common.musicToggleTitle}
+            aria-label={t.common.musicToggleTitle}
+          >
+            <Music className="h-3.5 w-3.5" />
+            <span>{musicEnabled ? t.common.musicOn : t.common.musicOff}</span>
           </button>
 
           <button

@@ -6,6 +6,24 @@ export const VOICE_CUES = voiceCues as Record<VoiceCueId, Record<Locale, string>
 
 let activeAudio: HTMLAudioElement | null = null;
 const audioCache = new Map<string, HTMLAudioElement>();
+const voiceListeners = new Set<(playing: boolean) => void>();
+
+function notifyVoiceState(playing: boolean): void {
+  for (const listener of voiceListeners) {
+    try {
+      listener(playing);
+    } catch {
+      // Ignore listener errors
+    }
+  }
+}
+
+export function onVoiceStateChange(listener: (playing: boolean) => void): () => void {
+  voiceListeners.add(listener);
+  return () => {
+    voiceListeners.delete(listener);
+  };
+}
 
 export function isVoicePlaying(): boolean {
   if (activeAudio && !activeAudio.paused && !activeAudio.ended) {
@@ -38,6 +56,7 @@ export function stopVoice(): void {
       // Ignore synthesis cancel errors
     }
   }
+  notifyVoiceState(false);
 }
 
 function pickPreferredVoice(locale: Locale): SpeechSynthesisVoice | null {
@@ -62,8 +81,13 @@ function speakWithWebSpeech(text: string, locale: Locale, volume = 0.85): void {
     utter.volume = Math.min(1, Math.max(0.05, volume));
     const voice = pickPreferredVoice(locale);
     if (voice) utter.voice = voice;
+    utter.onstart = () => notifyVoiceState(true);
+    utter.onend = () => notifyVoiceState(false);
+    utter.onerror = () => notifyVoiceState(false);
+    notifyVoiceState(true);
     window.speechSynthesis.speak(utter);
   } catch {
+    notifyVoiceState(false);
     // Silently ignore if speech synthesis is unavailable
   }
 }
@@ -108,10 +132,12 @@ export function speakCue(
       if (activeAudio === audio) {
         activeAudio = null;
       }
+      notifyVoiceState(false);
     };
     audio.volume = Math.min(1, Math.max(0.05, volume));
     audio.currentTime = 0;
     activeAudio = audio;
+    notifyVoiceState(true);
 
     const fallback = () => {
       if (activeAudio === audio) {

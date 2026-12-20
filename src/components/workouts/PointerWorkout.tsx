@@ -688,6 +688,7 @@ export function PointerWorkout() {
       phaseLabel={t.pointer.phaseLabel}
       accentColor="#2dd4bf"
       isRunning={phase === 'running'}
+      musicMood="liquid-flow"
       enableWebcamMirror
       hudStats={
         <>

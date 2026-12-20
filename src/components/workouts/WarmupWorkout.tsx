@@ -337,6 +337,7 @@ export function WarmupWorkout({
       phaseLabel={t.warmup.phaseLabel}
       accentColor="#2dd4bf"
       isRunning={phase === 'running' || phase === 'bodyscan'}
+      musicMood="morning-breath"
       enableWebcamMirror
       circuitBanner={circuitBanner}
       hudStats={

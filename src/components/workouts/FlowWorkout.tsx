@@ -307,6 +307,7 @@ export function FlowWorkout({
       phaseLabel={t.flow.phaseLabel}
       accentColor="#38bdf8"
       isRunning={phase === 'running'}
+      musicMood="liquid-flow"
       configOpen={configOpen}
       onToggleConfig={phase === 'running' ? () => setConfigOpen((o) => !o) : undefined}
       enableWebcamMirror

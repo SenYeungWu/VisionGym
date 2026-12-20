@@ -29,16 +29,21 @@ import {
   getContrastThresholds,
   getCooldownSettings,
   getLocale,
+  getMusicEnabled,
+  getMusicVolume,
   getVoiceEnabled,
   getWorkoutSessions,
   saveAgeGroup,
   saveCalibrationSettings,
   saveCooldownSettings,
   saveLocale,
+  saveMusicEnabled,
+  saveMusicVolume,
   saveVoiceEnabled,
 } from '@/lib/db';
 import { getTranslations, type Translations } from '@/lib/i18n';
-import { preloadCues, speakCue, stopVoice, type VoiceCueId } from '@/lib/voice';
+import { setMusicDucking, setMusicVolume, stopMusic } from '@/lib/music';
+import { onVoiceStateChange, preloadCues, speakCue, stopVoice, type VoiceCueId } from '@/lib/voice';
 import type {
   AgeGroup,
   CalibrationSettings,
@@ -56,6 +61,10 @@ interface VisionGymContextValue {
   toggleLocale: () => void;
   voiceEnabled: boolean;
   toggleVoice: () => void;
+  musicEnabled: boolean;
+  toggleMusic: () => void;
+  musicVolume: number;
+  updateMusicVolume: (vol: number) => void;
   speak: (cueId: VoiceCueId, opts?: { interrupt?: boolean }) => void;
   stopSpeech: () => void;
   ageGroup: AgeGroup;
@@ -95,6 +104,8 @@ export function VisionGymProvider({ children }: { children: React.ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
   const [locale, setLocaleState] = useState<Locale>('en');
   const [voiceEnabled, setVoiceEnabled] = useState<boolean>(true);
+  const [musicEnabled, setMusicEnabled] = useState<boolean>(true);
+  const [musicVolume, setMusicVolumeState] = useState<number>(0.25);
   const [ageGroup, setAgeGroupState] = useState<AgeGroup>('none');
   const [calibration, setCalibration] = useState<CalibrationSettings>(DEFAULT_CALIBRATION);
   const [cooldown, setCooldown] = useState<CooldownSettings>(DEFAULT_COOLDOWN);
@@ -119,21 +130,34 @@ export function VisionGymProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let cancelled = false;
     async function hydrate() {
-      const [savedCal, savedCooldown, savedSessions, savedThresholds, savedLocale, savedVoice, savedAge] =
-        await Promise.all([
-          getCalibrationSettings(),
-          getCooldownSettings(),
-          getWorkoutSessions(),
-          getContrastThresholds(),
-          getLocale(),
-          getVoiceEnabled(),
-          getAgeGroup(),
-        ]);
+      const [
+        savedCal,
+        savedCooldown,
+        savedSessions,
+        savedThresholds,
+        savedLocale,
+        savedVoice,
+        savedMusicEnabled,
+        savedMusicVolume,
+        savedAge,
+      ] = await Promise.all([
+        getCalibrationSettings(),
+        getCooldownSettings(),
+        getWorkoutSessions(),
+        getContrastThresholds(),
+        getLocale(),
+        getVoiceEnabled(),
+        getMusicEnabled(),
+        getMusicVolume(),
+        getAgeGroup(),
+      ]);
 
       if (cancelled) return;
 
       setLocaleState(savedLocale);
       setVoiceEnabled(savedVoice);
+      setMusicEnabled(savedMusicEnabled);
+      setMusicVolumeState(savedMusicVolume);
       setAgeGroupState(savedAge);
 
       if (savedCal) {
@@ -206,6 +230,33 @@ export function VisionGymProvider({ children }: { children: React.ReactNode }) {
       return next;
     });
   }, []);
+
+  const toggleMusic = useCallback(() => {
+    setMusicEnabled((prev) => {
+      const next = !prev;
+      if (!next) stopMusic(0.5);
+      void saveMusicEnabled(next);
+      return next;
+    });
+  }, []);
+
+  const updateMusicVolume = useCallback((vol: number) => {
+    const clamped = clamp(vol, 0.05, 0.8);
+    setMusicVolumeState(clamped);
+    setMusicVolume(clamped);
+    void saveMusicVolume(clamped);
+  }, []);
+
+  // Automatically duck background music whenever the voice coach speaks
+  useEffect(() => {
+    return onVoiceStateChange((playing) => {
+      setMusicDucking(playing);
+    });
+  }, []);
+
+  useEffect(() => {
+    setMusicVolume(musicVolume);
+  }, [musicVolume]);
 
   useEffect(() => {
     if (hydrated) {
@@ -280,6 +331,9 @@ export function VisionGymProvider({ children }: { children: React.ReactNode }) {
 
   const resetAllData = useCallback(async () => {
     await clearAllData();
+    stopMusic(0.3);
+    setMusicEnabled(true);
+    setMusicVolumeState(0.25);
     setAgeGroupState('none');
     setCalibration(DEFAULT_CALIBRATION);
     setCooldown(DEFAULT_COOLDOWN);
@@ -379,6 +433,10 @@ export function VisionGymProvider({ children }: { children: React.ReactNode }) {
       toggleLocale,
       voiceEnabled,
       toggleVoice,
+      musicEnabled,
+      toggleMusic,
+      musicVolume,
+      updateMusicVolume,
       speak,
       stopSpeech,
       ageGroup,
@@ -418,6 +476,10 @@ export function VisionGymProvider({ children }: { children: React.ReactNode }) {
       toggleLocale,
       voiceEnabled,
       toggleVoice,
+      musicEnabled,
+      toggleMusic,
+      musicVolume,
+      updateMusicVolume,
       speak,
       stopSpeech,
       ageGroup,

@@ -238,6 +238,7 @@ export function CooldownWorkout({
       phaseLabel={t.cooldown.phaseLabel}
       accentColor="#34d399"
       isRunning={active}
+      musicMood="twilight-rest"
       circuitBanner={circuitBanner}
       hudStats={
         <>

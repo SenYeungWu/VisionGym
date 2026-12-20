@@ -141,6 +141,36 @@ export async function saveVoiceEnabled(enabled: boolean): Promise<void> {
   await setSetting('voiceEnabled', enabled);
 }
 
+export async function getMusicEnabled(): Promise<boolean> {
+  try {
+    const saved = await getSetting<boolean>('musicEnabled');
+    return typeof saved === 'boolean' ? saved : true;
+  } catch {
+    return true;
+  }
+}
+
+export async function saveMusicEnabled(enabled: boolean): Promise<void> {
+  await setSetting('musicEnabled', enabled);
+}
+
+export async function getMusicVolume(): Promise<number> {
+  try {
+    const saved = await getSetting<number>('musicVolume');
+    if (typeof saved === 'number' && Number.isFinite(saved)) {
+      return Math.min(0.8, Math.max(0.05, saved));
+    }
+    return 0.25;
+  } catch {
+    return 0.25;
+  }
+}
+
+export async function saveMusicVolume(volume: number): Promise<void> {
+  const clamped = Math.min(0.8, Math.max(0.05, volume));
+  await setSetting('musicVolume', clamped);
+}
+
 const VALID_AGE_GROUPS: AgeGroup[] = ['none', '18-29', '30-44', '45-59', '60+'];
 
 export async function getAgeGroup(): Promise<AgeGroup> {

@@ -642,6 +642,7 @@ export function CardioWorkout({
       phaseLabel={t.cardio.phaseLabel}
       accentColor="#fb7185"
       isRunning={phase === 'running'}
+      musicMood="crisp-pulse"
       configOpen={configOpen}
       onToggleConfig={phase === 'running' ? () => setConfigOpen((o) => !o) : undefined}
       enableWebcamMirror

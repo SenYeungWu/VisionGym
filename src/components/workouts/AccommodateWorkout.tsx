@@ -159,6 +159,7 @@ export function AccommodateWorkout({
       phaseLabel={t.accommodate.phaseLabel}
       accentColor="#fb923c"
       isRunning={phase === 'running'}
+      musicMood="morning-breath"
       circuitBanner={circuitBanner}
       hudStats={
         <>
