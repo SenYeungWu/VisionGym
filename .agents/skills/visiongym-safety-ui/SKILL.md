@@ -49,7 +49,7 @@ Frame exercises as athletic conditioning with reps, sets, a ~14-minute daily cir
 - Dual-task central vigilance (`AwarenessWorkout`): `Space` for central target character `'X'`.
 - Always call `e.preventDefault()` on handled drill keys during `phase === 'running'` to avoid accidental scrolling or button activation.
 - Always display concise key hints at the bottom of the canvas during active runs and in the Setup card.
-- Sync `setWorkoutActive(phase === 'running')` (and reset to `false` on cleanup) so `VisionGymContext` only pulses the subtle `CooldownOverlay` blink reminder pill during active sets when `blinkRemindersEnabled` is on.
+- Sync `setWorkoutActive(phase === 'running')` (and reset to `false` on cleanup) so `VisionGymContext` only pulses the subtle `CooldownOverlay` **"Blink & exhale"** / **"轻眨眼 · 缓呼气"** reminder pill during active sets when `blinkRemindersEnabled` is on.
 
 ## Local-First `IndexedDB` Schema (`src/lib/db.ts`)
 

@@ -49,12 +49,14 @@ export function WarmupWorkout({
 
   const [holdSeconds, setHoldSeconds] = useState<3 | 5 | 8>(defaultHoldSec);
   const [includeBodyScan, setIncludeBodyScan] = useState(true);
+  const [returnToCenter, setReturnToCenter] = useState(true);
   const [preComfort, setPreComfort] = useState<number | undefined>(undefined);
   const [postComfort, setPostComfort] = useState<number | undefined>(undefined);
 
   const [phase, setPhase] = useState<Phase>('setup');
   const [bodyScanLeft, setBodyScanLeft] = useState(5);
   const [dirIndex, setDirIndex] = useState(0);
+  const [isCenterRest, setIsCenterRest] = useState(false);
   const [holdProgress, setHoldProgress] = useState(0);
   const [savedFlag, setSavedFlag] = useState(false);
   const [sessionId, setSessionId] = useState('');
@@ -63,6 +65,7 @@ export function WarmupWorkout({
   const startedAtRef = useRef<number>(0);
   const holdStartRef = useRef<number>(0);
   const dirIndexRef = useRef<number>(0);
+  const centerRestRef = useRef<boolean>(false);
   const finishedRef = useRef(false);
 
   useEffect(() => {
@@ -76,19 +79,23 @@ export function WarmupWorkout({
         id,
         module: 'warmup',
         startedAt: new Date(startedAtRef.current).toISOString(),
-        durationSec: DIRECTIONS.length * holdSeconds + (includeBodyScan ? 5 : 0),
+        durationSec:
+          DIRECTIONS.length * holdSeconds +
+          (includeBodyScan ? 5 : 0) +
+          (returnToCenter ? Math.round((DIRECTIONS.length - 1) * 1.5) : 0),
         reps: DIRECTIONS.length,
         sets: 1,
         summary: {
           holdSeconds,
           directionsCompleted: DIRECTIONS.length,
+          returnToCenter,
           preComfort,
           postComfort: postScore,
         },
       });
       setSavedFlag(true);
     },
-    [holdSeconds, includeBodyScan, logSession, preComfort]
+    [holdSeconds, includeBodyScan, logSession, preComfort, returnToCenter]
   );
 
   const handlePostComfort = useCallback(
@@ -101,7 +108,9 @@ export function WarmupWorkout({
 
   const beginIsometrics = useCallback(() => {
     dirIndexRef.current = 0;
+    centerRestRef.current = false;
     setDirIndex(0);
+    setIsCenterRest(false);
     setHoldProgress(0);
     holdStartRef.current = performance.now();
     playSoftTick(420);
@@ -199,57 +208,92 @@ export function WarmupWorkout({
 
       if (phase === 'running') {
         const elapsedSec = (now - holdStartRef.current) / 1000;
-        const prog = Math.min(1, elapsedSec / holdSeconds);
-        setHoldProgress(prog);
 
-        const active = DIRECTIONS[dirIndexRef.current];
-        const tx = cx + active.vx * magX;
-        const ty = cy + active.vy * magY;
-        const r = 24 * dpr;
+        if (centerRestRef.current) {
+          const restDur = 1.5;
+          const prog = Math.min(1, elapsedSec / restDur);
+          setHoldProgress(prog);
 
-        ctx.strokeStyle = 'rgba(45, 212, 191, 0.22)';
-        ctx.setLineDash([6 * dpr, 6 * dpr]);
-        ctx.beginPath();
-        ctx.moveTo(cx, cy);
-        ctx.lineTo(tx, ty);
-        ctx.stroke();
-        ctx.setLineDash([]);
+          // Soft pulsing center ring for exhale rest
+          ctx.strokeStyle = 'rgba(45, 212, 191, 0.35)';
+          ctx.lineWidth = 4 * dpr;
+          ctx.beginPath();
+          ctx.arc(cx, cy, (22 + Math.sin(prog * Math.PI) * 8) * dpr, 0, Math.PI * 2);
+          ctx.stroke();
 
-        ctx.strokeStyle = 'rgba(255,255,255,0.12)';
-        ctx.lineWidth = 4 * dpr;
-        ctx.beginPath();
-        ctx.arc(tx, ty, r + 8 * dpr, 0, Math.PI * 2);
-        ctx.stroke();
+          ctx.fillStyle = '#2dd4bf';
+          ctx.beginPath();
+          ctx.arc(cx, cy, 8 * dpr, 0, Math.PI * 2);
+          ctx.fill();
 
-        ctx.strokeStyle = '#2dd4bf';
-        ctx.lineWidth = 4 * dpr;
-        ctx.beginPath();
-        ctx.arc(tx, ty, r + 8 * dpr, -Math.PI / 2, -Math.PI / 2 + prog * Math.PI * 2);
-        ctx.stroke();
-
-        ctx.fillStyle = '#2dd4bf';
-        ctx.beginPath();
-        ctx.arc(tx, ty, r * 0.52, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = '#042f2e';
-        ctx.beginPath();
-        ctx.arc(tx, ty, r * 0.16, 0, Math.PI * 2);
-        ctx.fill();
-
-        if (elapsedSec >= holdSeconds) {
-          if (dirIndexRef.current + 1 < DIRECTIONS.length) {
+          if (elapsedSec >= restDur) {
+            centerRestRef.current = false;
+            setIsCenterRest(false);
             dirIndexRef.current += 1;
             setDirIndex(dirIndexRef.current);
             holdStartRef.current = now;
             playSoftTick(420 + dirIndexRef.current * 18);
-          } else if (!finishedRef.current) {
-            finishedRef.current = true;
-            playGentleChime(528, 0.85);
-            const id = `warmup-${Date.now()}`;
-            setSessionId(id);
-            setPhase('summary');
-            void persistSession(id, postComfort);
+          }
+        } else {
+          const prog = Math.min(1, elapsedSec / holdSeconds);
+          setHoldProgress(prog);
+
+          const active = DIRECTIONS[dirIndexRef.current];
+          const tx = cx + active.vx * magX;
+          const ty = cy + active.vy * magY;
+          const r = 24 * dpr;
+
+          ctx.strokeStyle = 'rgba(45, 212, 191, 0.22)';
+          ctx.setLineDash([6 * dpr, 6 * dpr]);
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(tx, ty);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+          ctx.lineWidth = 4 * dpr;
+          ctx.beginPath();
+          ctx.arc(tx, ty, r + 8 * dpr, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.strokeStyle = '#2dd4bf';
+          ctx.lineWidth = 4 * dpr;
+          ctx.beginPath();
+          ctx.arc(tx, ty, r + 8 * dpr, -Math.PI / 2, -Math.PI / 2 + prog * Math.PI * 2);
+          ctx.stroke();
+
+          ctx.fillStyle = '#2dd4bf';
+          ctx.beginPath();
+          ctx.arc(tx, ty, r * 0.52, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#042f2e';
+          ctx.beginPath();
+          ctx.arc(tx, ty, r * 0.16, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (elapsedSec >= holdSeconds) {
+            if (dirIndexRef.current + 1 < DIRECTIONS.length) {
+              if (returnToCenter) {
+                centerRestRef.current = true;
+                setIsCenterRest(true);
+                holdStartRef.current = now;
+                playSoftTick(320);
+              } else {
+                dirIndexRef.current += 1;
+                setDirIndex(dirIndexRef.current);
+                holdStartRef.current = now;
+                playSoftTick(420 + dirIndexRef.current * 18);
+              }
+            } else if (!finishedRef.current) {
+              finishedRef.current = true;
+              playGentleChime(528, 0.85);
+              const id = `warmup-${Date.now()}`;
+              setSessionId(id);
+              setPhase('summary');
+              void persistSession(id, postComfort);
+            }
           }
         }
       }
@@ -262,7 +306,7 @@ export function WarmupWorkout({
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
     };
-  }, [ambientHex, calibration, holdSeconds, maxSafeEccentricityDeg, persistSession, phase, postComfort]);
+  }, [ambientHex, calibration, holdSeconds, maxSafeEccentricityDeg, persistSession, phase, postComfort, returnToCenter]);
 
   const currentDir = DIRECTIONS[dirIndex] ?? DIRECTIONS[0];
   const currentDirLabel = t.warmup.directions[currentDir.id] ?? currentDir.id;
@@ -309,7 +353,9 @@ export function WarmupWorkout({
             <span>{t.common.keepHeadStill}</span>
             <span className="text-zinc-600">·</span>
             <span className="font-semibold text-teal-300">
-              {t.warmup.holdBanner(currentDirLabel)}
+              {isCenterRest
+                ? t.warmup.centerRestBanner
+                : t.warmup.holdBanner(currentDirLabel)}
             </span>
             <span className="text-zinc-600">·</span>
             <span>{t.common.breatheSteadily}</span>
@@ -362,6 +408,21 @@ export function WarmupWorkout({
                   type="checkbox"
                   checked={includeBodyScan}
                   onChange={(e) => setIncludeBodyScan(e.target.checked)}
+                  className="h-4 w-4 accent-teal-400"
+                />
+              </label>
+
+              <label className="flex cursor-pointer items-center justify-between rounded-xl border border-white/10 bg-black/30 p-3.5 text-xs">
+                <div>
+                  <span className="block font-medium text-zinc-200">
+                    {t.warmup.returnToCenterToggle}
+                  </span>
+                  <span className="text-[11px] text-zinc-500">{t.warmup.returnToCenterDesc}</span>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={returnToCenter}
+                  onChange={(e) => setReturnToCenter(e.target.checked)}
                   className="h-4 w-4 accent-teal-400"
                 />
               </label>

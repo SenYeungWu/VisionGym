@@ -5,7 +5,7 @@ import { Eye, Play, RotateCcw } from 'lucide-react';
 import { WorkoutShell } from '@/components/WorkoutShell';
 import { ComfortRating } from '@/components/ComfortRating';
 import { useVisionGym } from '@/context/VisionGymContext';
-import { playGentleChime } from '@/lib/audio';
+import { playGentleChime, playSoftTick } from '@/lib/audio';
 import { clamp, degToPx } from '@/lib/calibration';
 import { formatDuration } from '@/lib/routine';
 import type { VergenceMode, VergenceTargetStyle } from '@/lib/types';
@@ -21,7 +21,7 @@ export function VergenceWorkout({ circuitBanner, onCircuitNext }: VergenceWorkou
   const { t, ppd, ambientHex, logSession, setWorkoutActive } = useVisionGym();
 
   const [mode, setMode] = useState<VergenceMode>('convergence');
-  const [targetStyle, setTargetStyle] = useState<VergenceTargetStyle>('rings');
+  const [targetStyle, setTargetStyle] = useState<VergenceTargetStyle>('crosses');
   const [separationDeg, setSeparationDeg] = useState<number>(5.0);
   const [durationSec, setDurationSec] = useState<number>(60);
   const [progressiveRamp, setProgressiveRamp] = useState<boolean>(false);
@@ -30,6 +30,7 @@ export function VergenceWorkout({ circuitBanner, onCircuitNext }: VergenceWorkou
 
   const [phase, setPhase] = useState<Phase>('setup');
   const [elapsedSec, setElapsedSec] = useState(0);
+  const [rockSubMode, setRockSubMode] = useState<'convergence' | 'divergence'>('convergence');
   const [savedFlag, setSavedFlag] = useState(false);
   const [sessionId, setSessionId] = useState('');
 
@@ -37,6 +38,7 @@ export function VergenceWorkout({ circuitBanner, onCircuitNext }: VergenceWorkou
   const startedAtRef = useRef<number>(0);
   const sepRef = useRef<number>(separationDeg);
   const lastRampRef = useRef<number>(0);
+  const lastRockFlipRef = useRef<number>(0);
   const finishedRef = useRef(false);
 
   useEffect(() => {
@@ -81,6 +83,8 @@ export function VergenceWorkout({ circuitBanner, onCircuitNext }: VergenceWorkou
   const startSet = useCallback(() => {
     finishedRef.current = false;
     lastRampRef.current = 0;
+    lastRockFlipRef.current = 0;
+    setRockSubMode('convergence');
     setElapsedSec(0);
     setSavedFlag(false);
     setPostComfort(undefined);
@@ -89,7 +93,6 @@ export function VergenceWorkout({ circuitBanner, onCircuitNext }: VergenceWorkou
     setPhase('running');
   }, []);
 
-  // Live separation adjustment with Left/Right arrow keys during the hold
   useEffect(() => {
     if (phase !== 'running') return;
     const onKey = (e: KeyboardEvent) => {
@@ -105,7 +108,8 @@ export function VergenceWorkout({ circuitBanner, onCircuitNext }: VergenceWorkou
     return () => window.removeEventListener('keydown', onKey);
   }, [phase]);
 
-  // Canvas drawing loop for free-fusion pairs
+  const activeDir: 'convergence' | 'divergence' = mode === 'rock' ? rockSubMode : mode;
+
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -128,7 +132,7 @@ export function VergenceWorkout({ circuitBanner, onCircuitNext }: VergenceWorkou
     resize();
     window.addEventListener('resize', resize);
 
-    function drawTarget(x: number, y: number, r: number, isLeft: boolean, dpr: number) {
+    function drawSingleTarget(x: number, y: number, r: number, isLeft: boolean, dpr: number) {
       if (!ctx) return;
 
       if (targetStyle === 'rings') {
@@ -138,7 +142,6 @@ export function VergenceWorkout({ circuitBanner, onCircuitNext }: VergenceWorkou
         ctx.arc(x, y, r, 0, Math.PI * 2);
         ctx.stroke();
 
-        // Vernier suppression check dots (left shows top dot, right shows bottom dot)
         ctx.fillStyle = '#e5e7eb';
         const dotY = isLeft ? y - r * 1.38 : y + r * 1.38;
         ctx.beginPath();
@@ -162,9 +165,42 @@ export function VergenceWorkout({ circuitBanner, onCircuitNext }: VergenceWorkou
         ctx.beginPath();
         ctx.arc(x, dotY, 4 * dpr, 0, Math.PI * 2);
         ctx.fill();
+      } else if (targetStyle === 'crosses') {
+        // Gottlieb 4-dot anti-suppression doubling cross + stereo inner circle
+        const armLen = r * 1.15;
+        const armThick = r * 0.56;
+        const dotR = Math.max(4 * dpr, r * 0.14);
+        const dotDist = r * 0.82;
+
+        // Bold cross fill
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(x - armThick / 2, y - armLen, armThick, armLen * 2);
+        ctx.fillRect(x - armLen, y - armThick / 2, armLen * 2, armThick);
+
+        // Stereo inner circle slightly offset horizontally for depth pop
+        const disp = (activeDir === 'convergence' ? 1 : -1) * (isLeft ? 1 : -1) * r * 0.08;
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = Math.max(2, 3 * dpr);
+        ctx.beginPath();
+        ctx.arc(x + disp, y, r * 0.22, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Anti-suppression dots: left = top + left, right = bottom + right
+        ctx.fillStyle = '#0f172a';
+        if (isLeft) {
+          ctx.beginPath();
+          ctx.arc(x, y - dotDist, dotR, 0, Math.PI * 2);
+          ctx.arc(x - dotDist, y, dotR, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.beginPath();
+          ctx.arc(x, y + dotDist, dotR, 0, Math.PI * 2);
+          ctx.arc(x + dotDist, y, dotR, 0, Math.PI * 2);
+          ctx.fill();
+        }
       } else {
-        // Concentric depth rings (slight inner horizontal disparity for stereo pop)
-        const disp = (mode === 'convergence' ? 1 : -1) * (isLeft ? 1 : -1) * r * 0.12;
+        // Concentric stereo rings
+        const disp = (activeDir === 'convergence' ? 1 : -1) * (isLeft ? 1 : -1) * r * 0.12;
         ctx.strokeStyle = 'rgba(226, 232, 240, 0.85)';
         ctx.lineWidth = Math.max(2, 3 * dpr);
         ctx.beginPath();
@@ -183,7 +219,7 @@ export function VergenceWorkout({ circuitBanner, onCircuitNext }: VergenceWorkou
       }
     }
 
-    function draw() {
+    function draw(now: number) {
       if (!canvas || !ctx) return;
       const dpr = window.devicePixelRatio || 1;
       const w = canvas.width;
@@ -195,22 +231,65 @@ export function VergenceWorkout({ circuitBanner, onCircuitNext }: VergenceWorkou
       ctx.fillRect(0, 0, w, h);
 
       const sepPx = Math.min(degToPx(sepRef.current, ppd), w * 0.65);
-      const r = clamp(degToPx(1.1, ppd), 28 * dpr, 74 * dpr);
 
-      // Center faint guide tick (middle fused target appears here)
-      ctx.strokeStyle = 'rgba(255,255,255,0.12)';
-      ctx.lineWidth = Math.max(1, dpr);
-      ctx.beginPath();
-      ctx.moveTo(cx, cy - r * 2.1);
-      ctx.lineTo(cx, cy + r * 2.1);
-      ctx.stroke();
+      if (targetStyle === 'pearls') {
+        // String of Pearls: 7 vertically-arranged paired rings with gliding highlight
+        const count = 7;
+        const rowGap = Math.min(h * 0.095, 78 * dpr);
+        const startY = cy - ((count - 1) * rowGap) / 2;
+        const wavePos = phase === 'running' ? 0.5 + 0.5 * Math.sin((now / 1000) * 0.9) : 0.5;
+        const activeRow = wavePos * (count - 1);
 
-      drawTarget(cx - sepPx / 2, cy, r, true, dpr);
-      drawTarget(cx + sepPx / 2, cy, r, false, dpr);
+        for (let i = 0; i < count; i++) {
+          const py = startY + i * rowGap;
+          const sway = Math.sin((i / (count - 1)) * Math.PI * 2) * 18 * dpr;
+          const dist = Math.abs(i - activeRow);
+          const isLit = dist < 0.75;
+          const pr = (isLit ? 19 : 14) * dpr;
+          const scaleSep = sepPx * (0.94 + 0.12 * (i / (count - 1)));
+
+          for (const dir of [-1, 1]) {
+            const px = cx + sway + dir * (scaleSep / 2);
+            ctx.strokeStyle = isLit
+              ? dir === -1
+                ? '#f472b6'
+                : '#38bdf8'
+              : 'rgba(226, 232, 240, 0.5)';
+            ctx.lineWidth = Math.max(2, (isLit ? 4 : 2.5) * dpr);
+            ctx.beginPath();
+            ctx.arc(px, py, pr, 0, Math.PI * 2);
+            ctx.stroke();
+
+            if (isLit) {
+              ctx.fillStyle = 'rgba(255,255,255,0.22)';
+              ctx.beginPath();
+              ctx.arc(px, py, pr * 0.35, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
+      } else {
+        const r = clamp(degToPx(1.1, ppd), 28 * dpr, 74 * dpr);
+        ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+        ctx.lineWidth = Math.max(1, dpr);
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - r * 2.1);
+        ctx.lineTo(cx, cy + r * 2.1);
+        ctx.stroke();
+
+        drawSingleTarget(cx - sepPx / 2, cy, r, true, dpr);
+        drawSingleTarget(cx + sepPx / 2, cy, r, false, dpr);
+      }
 
       if (phase === 'running') {
         const eSec = (Date.now() - startedAtRef.current) / 1000;
         setElapsedSec(Math.min(durationSec, Math.floor(eSec)));
+
+        if (mode === 'rock' && eSec - lastRockFlipRef.current >= 15) {
+          lastRockFlipRef.current = eSec;
+          setRockSubMode((prev) => (prev === 'convergence' ? 'divergence' : 'convergence'));
+          playSoftTick(460);
+        }
 
         if (progressiveRamp && eSec - lastRampRef.current >= 10) {
           lastRampRef.current = eSec;
@@ -235,9 +314,22 @@ export function VergenceWorkout({ circuitBanner, onCircuitNext }: VergenceWorkou
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
     };
-  }, [ambientHex, durationSec, mode, persistSession, phase, postComfort, ppd, progressiveRamp, targetStyle]);
+  }, [activeDir, ambientHex, durationSec, mode, persistSession, phase, postComfort, ppd, progressiveRamp, targetStyle]);
 
   const timeLeft = Math.max(0, durationSec - elapsedSec);
+  const hudModeLabel =
+    mode === 'rock'
+      ? t.vergence.rockPhaseLabel(t.vergence.modes[rockSubMode].title.split(' ')[0])
+      : t.vergence.modes[mode].title;
+
+  const bottomCue =
+    targetStyle === 'crosses'
+      ? t.vergence.cueCrosses
+      : targetStyle === 'pearls'
+      ? t.vergence.cuePearls
+      : activeDir === 'convergence'
+      ? t.vergence.cueConvergence
+      : t.vergence.cueDivergence;
 
   return (
     <WorkoutShell
@@ -249,8 +341,7 @@ export function VergenceWorkout({ circuitBanner, onCircuitNext }: VergenceWorkou
       hudStats={
         <>
           <span>
-            {t.vergence.hudMode}{' '}
-            <strong className="text-pink-300">{t.vergence.modes[mode].title}</strong>
+            {t.vergence.hudMode} <strong className="text-pink-300">{hudModeLabel}</strong>
           </span>
           <span>
             {t.vergence.hudSep} <strong className="text-white">{separationDeg.toFixed(1)}°</strong>
@@ -264,11 +355,14 @@ export function VergenceWorkout({ circuitBanner, onCircuitNext }: VergenceWorkou
       <canvas ref={canvasRef} className="block h-full w-full" />
 
       {phase === 'running' && (
-        <div className="pointer-events-none fixed inset-x-0 bottom-5 z-20 flex justify-center">
-          <div className="flex items-center gap-3 rounded-full border border-white/10 bg-black/65 px-4 py-1.5 text-xs text-zinc-300 backdrop-blur-md">
-            <span>
-              {mode === 'convergence' ? t.vergence.cueConvergence : t.vergence.cueDivergence}
-            </span>
+        <div className="pointer-events-none fixed inset-x-0 bottom-5 z-20 flex justify-center px-4">
+          <div className="flex flex-wrap items-center justify-center gap-3 rounded-full border border-white/10 bg-black/65 px-4 py-1.5 text-xs text-zinc-300 backdrop-blur-md">
+            {mode === 'rock' && (
+              <span className="rounded bg-pink-500/20 px-2 py-0.5 font-semibold text-pink-200">
+                {hudModeLabel}
+              </span>
+            )}
+            <span>{bottomCue}</span>
             <span className="text-zinc-600">·</span>
             <span className="font-mono text-pink-300">
               {t.vergence.sepHint(separationDeg.toFixed(1))}
@@ -279,7 +373,7 @@ export function VergenceWorkout({ circuitBanner, onCircuitNext }: VergenceWorkou
 
       {phase === 'setup' && (
         <div className="fixed inset-0 z-20 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-lg rounded-2xl border border-white/12 bg-[#12151c]/95 p-6 shadow-2xl">
+          <div className="w-full max-w-xl rounded-2xl border border-white/12 bg-[#12151c]/95 p-6 shadow-2xl">
             <div className="mb-4 flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-pink-500/15 text-pink-300">
                 <Eye className="h-5 w-5" />
@@ -295,35 +389,24 @@ export function VergenceWorkout({ circuitBanner, onCircuitNext }: VergenceWorkou
                 <span className="mb-1.5 block text-xs font-medium text-zinc-300">
                   {t.vergence.fusionMode}
                 </span>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setMode('convergence')}
-                    className={`rounded-xl border p-3 text-left transition ${
-                      mode === 'convergence'
-                        ? 'border-pink-400/60 bg-pink-500/15 text-white'
-                        : 'border-white/10 bg-black/30 text-zinc-400 hover:bg-white/5'
-                    }`}
-                  >
-                    <p className="text-xs font-semibold">{t.vergence.modes.convergence.title}</p>
-                    <p className="mt-0.5 text-[11px] opacity-80">
-                      {t.vergence.modes.convergence.desc}
-                    </p>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setMode('divergence')}
-                    className={`rounded-xl border p-3 text-left transition ${
-                      mode === 'divergence'
-                        ? 'border-sky-400/60 bg-sky-500/15 text-white'
-                        : 'border-white/10 bg-black/30 text-zinc-400 hover:bg-white/5'
-                    }`}
-                  >
-                    <p className="text-xs font-semibold">{t.vergence.modes.divergence.title}</p>
-                    <p className="mt-0.5 text-[11px] opacity-80">
-                      {t.vergence.modes.divergence.desc}
-                    </p>
-                  </button>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  {(['convergence', 'divergence', 'rock'] as VergenceMode[]).map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      onClick={() => setMode(m)}
+                      className={`rounded-xl border p-2.5 text-left transition ${
+                        mode === m
+                          ? m === 'divergence'
+                            ? 'border-sky-400/60 bg-sky-500/15 text-white'
+                            : 'border-pink-400/60 bg-pink-500/15 text-white'
+                          : 'border-white/10 bg-black/30 text-zinc-400 hover:bg-white/5'
+                      }`}
+                    >
+                      <p className="text-xs font-semibold">{t.vergence.modes[m].title}</p>
+                      <p className="mt-0.5 text-[10px] opacity-80">{t.vergence.modes[m].desc}</p>
+                    </button>
+                  ))}
                 </div>
               </div>
 
@@ -331,21 +414,23 @@ export function VergenceWorkout({ circuitBanner, onCircuitNext }: VergenceWorkou
                 <span className="mb-1.5 block text-xs font-medium text-zinc-300">
                   {t.vergence.targetStyle}
                 </span>
-                <div className="grid grid-cols-3 gap-2">
-                  {(['rings', 'diamonds', 'concentric'] as VergenceTargetStyle[]).map((id) => (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => setTargetStyle(id)}
-                      className={`rounded-xl border py-2 text-xs font-medium transition ${
-                        targetStyle === id
-                          ? 'border-pink-400/60 bg-pink-500/15 text-pink-200'
-                          : 'border-white/10 bg-black/30 text-zinc-400 hover:bg-white/5'
-                      }`}
-                    >
-                      {t.vergence.styles[id]}
-                    </button>
-                  ))}
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                  {(['crosses', 'pearls', 'rings', 'diamonds', 'concentric'] as VergenceTargetStyle[]).map(
+                    (id) => (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => setTargetStyle(id)}
+                        className={`rounded-xl border px-2 py-2 text-[11px] font-medium transition ${
+                          targetStyle === id
+                            ? 'border-pink-400/60 bg-pink-500/15 text-pink-200'
+                            : 'border-white/10 bg-black/30 text-zinc-400 hover:bg-white/5'
+                        }`}
+                      >
+                        {t.vergence.styles[id]}
+                      </button>
+                    )
+                  )}
                 </div>
               </div>
 
@@ -426,11 +511,13 @@ export function VergenceWorkout({ circuitBanner, onCircuitNext }: VergenceWorkou
             <p className="text-xs font-semibold uppercase tracking-widest text-pink-300">
               {t.vergence.summaryKicker} {savedFlag ? `· ${t.common.saved}` : ''}
             </p>
-            <h2 className="mt-1 text-2xl font-bold text-white">
-              {t.vergence.modes[mode].title}
-            </h2>
+            <h2 className="mt-1 text-2xl font-bold text-white">{t.vergence.modes[mode].title}</h2>
             <p className="mt-1 text-xs text-zinc-400">
-              {t.vergence.summaryDesc(durationSec, separationDeg.toFixed(1), t.vergence.styles[targetStyle])}
+              {t.vergence.summaryDesc(
+                durationSec,
+                separationDeg.toFixed(1),
+                t.vergence.styles[targetStyle]
+              )}
             </p>
             <div className="mt-4">
               <ComfortRating

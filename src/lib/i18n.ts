@@ -28,6 +28,7 @@ export interface Translations {
     again: string;
     runAgain: string;
     restart: string;
+    prevStation: string;
     nextStation: string;
     finishCircuit: string;
     newBadge: string;
@@ -155,6 +156,9 @@ export interface Translations {
     holdOption: (s: number) => string;
     bodyScanToggle: string;
     bodyScanToggleDesc: string;
+    returnToCenterToggle: string;
+    returnToCenterDesc: string;
+    centerRestBanner: string;
     startBtn: string;
     bodyScanKicker: string;
     bodyScanPrompt: string;
@@ -179,6 +183,14 @@ export interface Translations {
     proDesc: string;
     antiTitle: string;
     antiDesc: string;
+    starTitle: string;
+    starDesc: string;
+    bpmLabel: string;
+    durationLabel: string;
+    audioTick: string;
+    starHint: (bpm: number) => string;
+    beatsLabel: string;
+    starSummaryDesc: (beats: number, bpm: number, sec: number) => string;
     eccentricity: string;
     span: (deg: string) => string;
     repsPerSet: string;
@@ -309,6 +321,9 @@ export interface Translations {
     hudTime: string;
     cueConvergence: string;
     cueDivergence: string;
+    cueCrosses: string;
+    cuePearls: string;
+    rockPhaseLabel: (sub: string) => string;
     sepHint: (sep: string) => string;
     summaryKicker: string;
     summaryDesc: (sec: number, sep: string, style: string) => string;
@@ -408,6 +423,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       again: 'Again',
       runAgain: 'Run Again',
       restart: 'Restart',
+      prevStation: '← Previous',
       nextStation: 'Next Station →',
       finishCircuit: 'Finish Circuit',
       newBadge: 'New',
@@ -470,7 +486,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       saveCalibration: 'Save Calibration',
     },
     cooldownOverlay: {
-      blinkSoftly: 'Blink softly',
+      blinkSoftly: 'Blink & exhale',
       recoveryBadge: 'Cooldown — 20-20-20 Recovery',
       lookFarTitle: 'Look 20 feet (6 m) away',
       lookFarDesc:
@@ -599,6 +615,9 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       holdOption: (s) => `${s}s (${s * 8}s total)`,
       bodyScanToggle: '5s Pre-Set "Body Scan" Cue',
       bodyScanToggleDesc: 'Exhale & unclench shoulders before direction 1.',
+      returnToCenterToggle: 'Return to Center & Exhale (1.5s)',
+      returnToCenterDesc: 'Rest briefly at center between directions to keep neck & breath relaxed.',
+      centerRestBanner: 'Center — exhale & soften',
       startBtn: 'Start Warm-Up',
       bodyScanKicker: 'Body Scan Reset',
       bodyScanPrompt: 'Exhale, drop your shoulders, keep your eyes soft',
@@ -639,6 +658,15 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       proDesc: 'Press toward the flash',
       antiTitle: 'Anti-Saccade',
       antiDesc: 'Press opposite the flash',
+      starTitle: '16-Pt Star',
+      starDesc: 'Metronome diameter jumps',
+      bpmLabel: 'Metronome Tempo (BPM)',
+      durationLabel: 'Duration',
+      audioTick: 'Soft Audio Beat Tick',
+      starHint: (bpm) => `Keep head still · Jump 1→16 on the beat (${bpm} BPM) · Blink & breathe`,
+      beatsLabel: 'BEATS',
+      starSummaryDesc: (beats, bpm, sec) =>
+        `Followed ${beats} rhythmic star jumps at ${bpm} BPM for ${sec}s.`,
       eccentricity: 'Target Eccentricity',
       span: (deg) => `(${deg}° span)`,
       repsPerSet: 'Reps per Set',
@@ -768,12 +796,15 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       modes: {
         convergence: { title: 'Convergence (Cross)', desc: 'Focus slightly in front of screen' },
         divergence: { title: 'Divergence (Parallel)', desc: 'Relax gaze past the screen' },
+        rock: { title: 'Vergence Rock (Both)', desc: 'Alternates cross ↔ parallel every 15s' },
       },
       targetStyle: 'Target Style',
       styles: {
         rings: 'Red/Green Rings',
         diamonds: 'Diamonds',
         concentric: 'Stereo Rings',
+        crosses: '4-Dot Crosses',
+        pearls: 'String of Pearls',
       },
       separation: 'Target Separation',
       duration: 'Duration',
@@ -784,6 +815,9 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       hudTime: 'TIME',
       cueConvergence: 'Cross gently until 3 targets appear — hold the fused center',
       cueDivergence: 'Relax gaze past the screen until 3 targets appear — hold center',
+      cueCrosses: 'All 4 white dots must stay visible in the fused center cross (anti-suppression)',
+      cuePearls: 'Hold fusion and glide smoothly up & down the floating pearl chain',
+      rockPhaseLabel: (sub) => `Rock → ${sub}`,
       sepHint: (sep) => `← / → sep (${sep}°)`,
       summaryKicker: 'Vergence Complete',
       summaryDesc: (sec, sep, style) =>
@@ -904,6 +938,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       again: '再来一次',
       runAgain: '再练一组',
       restart: '重新开始',
+      prevStation: '← 上一项',
       nextStation: '下一项 →',
       finishCircuit: '完成循环',
       newBadge: '新',
@@ -966,7 +1001,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       saveCalibration: '保存标定',
     },
     cooldownOverlay: {
-      blinkSoftly: '轻柔眨眼',
+      blinkSoftly: '轻眨眼 · 缓呼气',
       recoveryBadge: '放松 — 20-20-20 护眼恢复',
       lookFarTitle: '远眺 20 英尺（约 6 米）外',
       lookFarDesc: '将视线移向窗外、远墙或树木，放松睫状肌并轻柔完整地眨眼两次。',
@@ -1090,6 +1125,9 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       holdOption: (s) => `${s} 秒（共 ${s * 8} 秒）`,
       bodyScanToggle: '5 秒练前“身体扫描”引导',
       bodyScanToggleDesc: '在第一个方向前先呼气放松双肩。',
+      returnToCenterToggle: '回到中心呼气过渡 (1.5 秒)',
+      returnToCenterDesc: '每个方向之间回到中心放松片刻，保持颈部中正与呼吸均匀。',
+      centerRestBanner: '回中 —— 呼气放松',
       startBtn: '开始热身',
       bodyScanKicker: '身体扫描放松',
       bodyScanPrompt: '缓缓呼气，沉下双肩，让双眼保持柔和',
@@ -1129,6 +1167,14 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       proDesc: '按向闪烁目标方向',
       antiTitle: '反向扫视',
       antiDesc: '按向闪烁目标相反方向',
+      starTitle: '16 点星图',
+      starDesc: '节拍器引导对角跳跃',
+      bpmLabel: '节拍速度 (BPM)',
+      durationLabel: '训练时长',
+      audioTick: '柔和节拍提示音',
+      starHint: (bpm) => `头部静止 · 随节拍 1→16 跳视 (${bpm} BPM) · 记得眨眼呼气`,
+      beatsLabel: '节拍',
+      starSummaryDesc: (beats, bpm, sec) => `以 ${bpm} BPM 完成 ${beats} 次星图节拍扫视（${sec} 秒）。`,
       eccentricity: '目标离心角',
       span: (deg) => `（总跨度 ${deg}°）`,
       repsPerSet: '每组次数',
@@ -1258,12 +1304,15 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       modes: {
         convergence: { title: '集合（交叉融合）', desc: '将焦点略微落在屏幕前方' },
         divergence: { title: '散开（平行融合）', desc: '放松视线仿佛穿透屏幕看远处' },
+        rock: { title: '聚散交替（双向）', desc: '每 15 秒在集合与散开间切换' },
       },
       targetStyle: '目标样式',
       styles: {
         rings: '红绿圆环',
         diamonds: '融合菱形',
         concentric: '立体同心环',
+        crosses: '四点十字',
+        pearls: '珍珠链',
       },
       separation: '双目标间距',
       duration: '保持时长',
@@ -1274,6 +1323,9 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       hudTime: '时间',
       cueConvergence: '轻柔交叉视线，直到出现 3 个图形并稳住中间融合像',
       cueDivergence: '放松视线望向屏幕后方，直到出现 3 个图形并稳住中间像',
+      cueCrosses: '确认中间融合十字的 4 个白点同时清晰可见（抗抑制检测）',
+      cuePearls: '保持融合状态，沿立体珍珠链上下平滑追踪',
+      rockPhaseLabel: (sub) => `交替 → ${sub}`,
       sepHint: (sep) => `← / → 调节间距 (${sep}°)`,
       summaryKicker: '聚散训练完成',
       summaryDesc: (sec, sep, style) => `保持 ${sec} 秒，结束间距 ${sep}°（${style}）。`,

@@ -1,11 +1,13 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeftRight, Play, RotateCcw, Zap } from 'lucide-react';
+import { ArrowLeftRight, Play, RotateCcw, Sparkles, Zap } from 'lucide-react';
 import { WorkoutShell } from '@/components/WorkoutShell';
 import { ComfortRating } from '@/components/ComfortRating';
 import { useVisionGym } from '@/context/VisionGymContext';
+import { playGentleChime, playSoftTick } from '@/lib/audio';
 import { clamp, degToPx, eccentricityDegToPx } from '@/lib/calibration';
+import { formatDuration } from '@/lib/routine';
 import type { SaccadeAxis, SaccadeMode } from '@/lib/types';
 
 type Phase = 'setup' | 'running' | 'summary';
@@ -34,6 +36,12 @@ const AXIS_HINTS: { id: SaccadeAxis; hint: string }[] = [
   { id: 'diag-nw', hint: '← / →' },
   { id: 'multi', hint: '← → ↑ ↓' },
 ];
+
+// 16-pointed star order: each step jumps +7 mod 16 across the full diameter
+function getStarVertexAngle(stepIndex: number): number {
+  const pos = (stepIndex * 7) % 16;
+  return -Math.PI / 2 + (pos * Math.PI * 2) / 16;
+}
 
 function pickTargetDir(axis: SaccadeAxis): Dir {
   if (axis === 'vertical') return Math.random() < 0.5 ? 'up' : 'down';
@@ -96,6 +104,14 @@ export function CardioWorkout({
   const [eccentricityDeg, setEccentricityDeg] = useState<number>(30);
   const [totalReps, setTotalReps] = useState<number>(defaultReps);
   const [targetSizeDeg, setTargetSizeDeg] = useState<number>(1.8);
+  // 16-pt Star specific controls
+  const [starBpm, setStarBpm] = useState<number>(75);
+  const [starDurationSec, setStarDurationSec] = useState<number>(60);
+  const [starAudioTick, setStarAudioTick] = useState<boolean>(true);
+  const [starStep, setStarStep] = useState<number>(0);
+  const [starBeats, setStarBeats] = useState<number>(0);
+  const [starElapsedSec, setStarElapsedSec] = useState<number>(0);
+
   const [preComfort, setPreComfort] = useState<number | undefined>(undefined);
   const [postComfort, setPostComfort] = useState<number | undefined>(undefined);
 
@@ -116,6 +132,9 @@ export function CardioWorkout({
   const resultsRef = useRef<TrialResult[]>([]);
   const startedAtRef = useRef<number>(0);
   const effectiveEccRef = useRef<number>(eccentricityDeg);
+  const starStepRef = useRef<number>(0);
+  const starBeatsRef = useRef<number>(0);
+  const starFinishedRef = useRef<boolean>(false);
 
   const clampedEccentricity = clamp(eccentricityDeg, 8, Math.max(10, maxSafeEccentricityDeg));
   useEffect(() => {
@@ -146,7 +165,28 @@ export function CardioWorkout({
   }, [axis, clearPendingTimer]);
 
   const persistSession = useCallback(
-    async (allResults: TrialResult[], id: string, postScore?: number) => {
+    async (allResults: TrialResult[], id: string, postScore?: number, beatsOverride?: number) => {
+      if (mode === 'star') {
+        const beats = beatsOverride ?? starBeatsRef.current;
+        await logSession({
+          id,
+          module: 'cardio',
+          startedAt: new Date(startedAtRef.current).toISOString(),
+          durationSec: starDurationSec,
+          reps: beats,
+          sets: 1,
+          summary: {
+            mode: 'star',
+            bpm: starBpm,
+            eccentricityDeg: effectiveEccRef.current,
+            preComfort,
+            postComfort: postScore,
+          },
+        });
+        setSavedFlag(true);
+        return;
+      }
+
       const correct = allResults.filter((r) => r.correct);
       const accuracyPct = allResults.length
         ? Math.round((correct.length / allResults.length) * 100)
@@ -181,7 +221,7 @@ export function CardioWorkout({
       });
       setSavedFlag(true);
     },
-    [axis, logSession, mode, preComfort]
+    [axis, logSession, mode, preComfort, starBpm, starDurationSec]
   );
 
   const finishSet = useCallback(
@@ -198,17 +238,24 @@ export function CardioWorkout({
   const handlePostComfort = useCallback(
     (rating: number) => {
       setPostComfort(rating);
-      if (sessionId && resultsRef.current.length > 0) {
-        void persistSession(resultsRef.current, sessionId, rating);
+      if (sessionId) {
+        void persistSession(resultsRef.current, sessionId, rating, starBeatsRef.current);
       }
     },
     [persistSession, sessionId]
   );
 
   const startSet = useCallback(() => {
+    clearPendingTimer();
     resultsRef.current = [];
+    starStepRef.current = 0;
+    starBeatsRef.current = 0;
+    starFinishedRef.current = false;
     setResults([]);
     setCompletedReps(0);
+    setStarStep(0);
+    setStarBeats(0);
+    setStarElapsedSec(0);
     setLastFeedback(null);
     setSavedFlag(false);
     setPostComfort(undefined);
@@ -216,15 +263,56 @@ export function CardioWorkout({
     setConfigOpen(false);
     startedAtRef.current = Date.now();
     setPhase('running');
-    scheduleNextTrial();
-  }, [scheduleNextTrial]);
+    if (mode === 'star') {
+      if (starAudioTick) playSoftTick(440);
+    } else {
+      scheduleNextTrial();
+    }
+  }, [clearPendingTimer, mode, scheduleNextTrial, starAudioTick]);
 
   useEffect(() => {
     return () => clearPendingTimer();
   }, [clearPendingTimer]);
 
+  // 16-pt Metronome Star beat loop
   useEffect(() => {
-    if (phase !== 'running') return;
+    if (phase !== 'running' || mode !== 'star' || configOpen) return;
+    const beatMs = Math.max(200, Math.round(60000 / Math.max(30, starBpm)));
+
+    const beatTimer = setInterval(() => {
+      starStepRef.current = (starStepRef.current + 1) % 16;
+      starBeatsRef.current += 1;
+      setStarStep(starStepRef.current);
+      setStarBeats(starBeatsRef.current);
+      if (starAudioTick) {
+        playSoftTick(starStepRef.current === 0 ? 520 : 380);
+      }
+    }, beatMs);
+
+    const clockTimer = setInterval(() => {
+      const eSec = (Date.now() - startedAtRef.current) / 1000;
+      setStarElapsedSec(Math.min(starDurationSec, Math.floor(eSec)));
+      if (eSec >= starDurationSec && !starFinishedRef.current) {
+        starFinishedRef.current = true;
+        clearInterval(beatTimer);
+        clearInterval(clockTimer);
+        playGentleChime(528, 0.85);
+        const id = `cardio-${Date.now()}`;
+        setSessionId(id);
+        setPhase('summary');
+        void persistSession([], id, postComfort, starBeatsRef.current);
+      }
+    }, 200);
+
+    return () => {
+      clearInterval(beatTimer);
+      clearInterval(clockTimer);
+    };
+  }, [configOpen, mode, persistSession, phase, postComfort, starAudioTick, starBpm, starDurationSec]);
+
+  // Keyboard response handler (Pro/Anti saccades only)
+  useEffect(() => {
+    if (phase !== 'running' || mode === 'star') return;
 
     function handleKeyDown(e: KeyboardEvent) {
       let pressed: Dir | null = null;
@@ -284,6 +372,7 @@ export function CardioWorkout({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [phase, axis, mode, totalReps, finishSet, scheduleNextTrial, t.cardio.missFeedback, t.cardio.oppositeFeedback]);
 
+  // Full-screen canvas rendering
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -317,6 +406,73 @@ export function CardioWorkout({
       ctx.fillStyle = ambientHex;
       ctx.fillRect(0, 0, w, h);
 
+      if (mode === 'star') {
+        const rawOff = eccentricityDegToPx(effectiveEccRef.current, calibration);
+        const rx = Math.min(Math.abs(rawOff), w * 0.43);
+        const ry = Math.min(h * 0.36, rx * 0.68);
+        const pts: [number, number][] = [];
+        for (let i = 0; i < 16; i++) {
+          const ang = getStarVertexAngle(i);
+          pts.push([cx + rx * Math.cos(ang), cy + ry * Math.sin(ang)]);
+        }
+
+        // Star chords
+        ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+        ctx.lineWidth = Math.max(1, dpr);
+        ctx.beginPath();
+        for (let i = 0; i < 16; i++) {
+          const next = (i + 1) % 16;
+          ctx.moveTo(pts[i][0], pts[i][1]);
+          ctx.lineTo(pts[next][0], pts[next][1]);
+        }
+        ctx.stroke();
+
+        // Highlight incoming chord toward active vertex
+        const activeIdx = starStepRef.current;
+        const prevIdx = (activeIdx + 15) % 16;
+        if (phase === 'running') {
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.38)';
+          ctx.lineWidth = Math.max(2, 2.2 * dpr);
+          ctx.beginPath();
+          ctx.moveTo(pts[prevIdx][0], pts[prevIdx][1]);
+          ctx.lineTo(pts[activeIdx][0], pts[activeIdx][1]);
+          ctx.stroke();
+        }
+
+        // Vertices 1..16
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        for (let i = 0; i < 16; i++) {
+          const [px, py] = pts[i];
+          const isActive = phase === 'running' && i === activeIdx;
+          const isNext = phase === 'running' && i === (activeIdx + 1) % 16;
+
+          if (isActive) {
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+            ctx.beginPath();
+            ctx.arc(px, py, 26 * dpr, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#38bdf8';
+            ctx.beginPath();
+            ctx.arc(px, py, 16 * dpr, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.fillStyle = isNext ? 'rgba(56, 189, 248, 0.14)' : 'rgba(255,255,255,0.06)';
+            ctx.beginPath();
+            ctx.arc(px, py, 14 * dpr, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          ctx.font = `700 ${Math.round(13 * dpr)}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+          ctx.fillStyle = isActive ? '#07111a' : isNext ? '#7dd3fc' : 'rgba(229,231,235,0.65)';
+          ctx.fillText(String(i + 1), px, py + 0.5 * dpr);
+        }
+
+        rafId = requestAnimationFrame(draw);
+        return;
+      }
+
+      // Standard Pro/Anti multi-axis rendering
       const radiusPx = clamp(degToPx(targetSizeDeg / 2, ppd), 10 * dpr, 90 * dpr);
       const rawOffsetPx = eccentricityDegToPx(effectiveEccRef.current, calibration);
       const maxX = Math.max(radiusPx * 2, w / 2 - radiusPx - 28 * dpr);
@@ -430,6 +586,8 @@ export function CardioWorkout({
       ? '← / → / ↑ / ↓ (WASD)'
       : '← / → (A/D)';
 
+  const starTimeLeft = Math.max(0, starDurationSec - starElapsedSec);
+
   return (
     <WorkoutShell
       title={t.cardio.shellTitle}
@@ -441,28 +599,45 @@ export function CardioWorkout({
       enableWebcamMirror
       circuitBanner={circuitBanner}
       hudStats={
-        <>
-          <span>
-            {t.cardio.hudRep} <strong className="text-white">{completedReps}</strong>/{totalReps}
-          </span>
-          <span>
-            {t.cardio.hudAxis} <strong className="text-rose-300">{t.cardio.axes[axis]}</strong>
-          </span>
-          <span>
-            {t.cardio.hudMode}{' '}
-            <strong className="text-amber-300">
-              {mode === 'pro' ? t.cardio.proTitle : t.cardio.antiTitle}
-            </strong>
-          </span>
-          <span>
-            {t.cardio.hudEcc} <strong className="text-white">±{clampedEccentricity.toFixed(0)}°</strong>
-          </span>
-          {lastFeedback && (
-            <span className={lastFeedback.correct ? 'text-emerald-300' : 'text-rose-300'}>
-              {lastFeedback.rtMs} ms
+        mode === 'star' ? (
+          <>
+            <span>
+              {t.cardio.hudMode} <strong className="text-sky-300">{t.cardio.starTitle}</strong>
             </span>
-          )}
-        </>
+            <span>
+              BPM <strong className="text-white">{starBpm}</strong>
+            </span>
+            <span>
+              {t.cardio.beatsLabel} <strong className="text-white">{starBeats}</strong>
+            </span>
+            <span>
+              {formatDuration(starTimeLeft)}
+            </span>
+          </>
+        ) : (
+          <>
+            <span>
+              {t.cardio.hudRep} <strong className="text-white">{completedReps}</strong>/{totalReps}
+            </span>
+            <span>
+              {t.cardio.hudAxis} <strong className="text-rose-300">{t.cardio.axes[axis]}</strong>
+            </span>
+            <span>
+              {t.cardio.hudMode}{' '}
+              <strong className="text-amber-300">
+                {mode === 'pro' ? t.cardio.proTitle : t.cardio.antiTitle}
+              </strong>
+            </span>
+            <span>
+              {t.cardio.hudEcc} <strong className="text-white">±{clampedEccentricity.toFixed(0)}°</strong>
+            </span>
+            {lastFeedback && (
+              <span className={lastFeedback.correct ? 'text-emerald-300' : 'text-rose-300'}>
+                {lastFeedback.rtMs} ms
+              </span>
+            )}
+          </>
+        )
       }
     >
       <canvas ref={canvasRef} className="block h-full w-full" />
@@ -472,71 +647,179 @@ export function CardioWorkout({
           <div className="w-full max-w-lg rounded-2xl border border-white/12 bg-[#12151c]/95 p-6 shadow-2xl">
             <div className="mb-4 flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-500/15 text-rose-400">
-                <Zap className="h-5 w-5" />
+                {mode === 'star' ? <Sparkles className="h-5 w-5 text-sky-400" /> : <Zap className="h-5 w-5" />}
               </div>
               <div>
                 <h2 className="text-lg font-semibold">{t.cardio.setupTitle}</h2>
-                <p className="text-xs text-zinc-400">{t.cardio.setupDesc(keyHint)}</p>
+                <p className="text-xs text-zinc-400">
+                  {mode === 'star' ? t.cardio.starHint(starBpm) : t.cardio.setupDesc(keyHint)}
+                </p>
               </div>
             </div>
 
             <div className="space-y-4">
               <div>
                 <span className="mb-1.5 block text-xs font-medium text-zinc-300">
-                  {t.cardio.axisPattern}
-                </span>
-                <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-5">
-                  {AXIS_HINTS.map((opt) => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => setAxis(opt.id)}
-                      className={`rounded-lg border px-2 py-2 text-center transition ${
-                        axis === opt.id
-                          ? 'border-rose-400/60 bg-rose-500/15 text-white'
-                          : 'border-white/10 bg-black/30 text-zinc-400 hover:bg-white/5'
-                      }`}
-                    >
-                      <span className="block text-[11px] font-semibold">
-                        {t.cardio.axes[opt.id]}
-                      </span>
-                      <span className="block font-mono text-[9px] text-zinc-500">{opt.hint}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <span className="mb-1.5 block text-xs font-medium text-zinc-300">
                   {t.cardio.drillMode}
                 </span>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-3 gap-2">
                   <button
                     type="button"
                     onClick={() => setMode('pro')}
-                    className={`rounded-xl border p-3 text-left transition ${
+                    className={`rounded-xl border p-2.5 text-left transition ${
                       mode === 'pro'
                         ? 'border-rose-400/60 bg-rose-500/15 text-white'
                         : 'border-white/10 bg-black/30 text-zinc-400 hover:bg-white/5'
                     }`}
                   >
                     <p className="text-xs font-semibold">{t.cardio.proTitle}</p>
-                    <p className="mt-0.5 text-[11px] opacity-80">{t.cardio.proDesc}</p>
+                    <p className="mt-0.5 text-[10px] opacity-80">{t.cardio.proDesc}</p>
                   </button>
                   <button
                     type="button"
                     onClick={() => setMode('anti')}
-                    className={`rounded-xl border p-3 text-left transition ${
+                    className={`rounded-xl border p-2.5 text-left transition ${
                       mode === 'anti'
                         ? 'border-amber-400/60 bg-amber-500/15 text-white'
                         : 'border-white/10 bg-black/30 text-zinc-400 hover:bg-white/5'
                     }`}
                   >
                     <p className="text-xs font-semibold">{t.cardio.antiTitle}</p>
-                    <p className="mt-0.5 text-[11px] opacity-80">{t.cardio.antiDesc}</p>
+                    <p className="mt-0.5 text-[10px] opacity-80">{t.cardio.antiDesc}</p>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMode('star')}
+                    className={`rounded-xl border p-2.5 text-left transition ${
+                      mode === 'star'
+                        ? 'border-sky-400/60 bg-sky-500/15 text-white'
+                        : 'border-white/10 bg-black/30 text-zinc-400 hover:bg-white/5'
+                    }`}
+                  >
+                    <p className="text-xs font-semibold">{t.cardio.starTitle}</p>
+                    <p className="mt-0.5 text-[10px] opacity-80">{t.cardio.starDesc}</p>
                   </button>
                 </div>
               </div>
+
+              {mode === 'star' ? (
+                <>
+                  <div>
+                    <div className="mb-1 flex justify-between text-xs">
+                      <span className="font-medium text-zinc-300">{t.cardio.bpmLabel}</span>
+                      <span className="font-mono text-sky-300">{starBpm} BPM</span>
+                    </div>
+                    <input
+                      type="range"
+                      min="60"
+                      max="180"
+                      step="5"
+                      value={starBpm}
+                      onChange={(e) => setStarBpm(parseInt(e.target.value, 10))}
+                      className="w-full"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <span className="mb-1.5 block text-xs font-medium text-zinc-300">
+                        {t.cardio.durationLabel}
+                      </span>
+                      <div className="flex gap-1.5">
+                        {[60, 90, 120].map((s) => (
+                          <button
+                            key={s}
+                            type="button"
+                            onClick={() => setStarDurationSec(s)}
+                            className={`flex-1 rounded-lg border py-1.5 font-mono text-xs ${
+                              starDurationSec === s
+                                ? 'border-sky-400/60 bg-sky-500/15 text-sky-200'
+                                : 'border-white/10 bg-black/30 text-zinc-400'
+                            }`}
+                          >
+                            {s}s
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <label className="flex cursor-pointer items-center justify-between rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-xs">
+                      <span>{t.cardio.audioTick}</span>
+                      <input
+                        type="checkbox"
+                        checked={starAudioTick}
+                        onChange={(e) => setStarAudioTick(e.target.checked)}
+                        className="h-4 w-4 accent-sky-400"
+                      />
+                    </label>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div>
+                    <span className="mb-1.5 block text-xs font-medium text-zinc-300">
+                      {t.cardio.axisPattern}
+                    </span>
+                    <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-5">
+                      {AXIS_HINTS.map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => setAxis(opt.id)}
+                          className={`rounded-lg border px-2 py-2 text-center transition ${
+                            axis === opt.id
+                              ? 'border-rose-400/60 bg-rose-500/15 text-white'
+                              : 'border-white/10 bg-black/30 text-zinc-400 hover:bg-white/5'
+                          }`}
+                        >
+                          <span className="block text-[11px] font-semibold">
+                            {t.cardio.axes[opt.id]}
+                          </span>
+                          <span className="block font-mono text-[9px] text-zinc-500">{opt.hint}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <span className="mb-1.5 block text-xs font-medium text-zinc-300">
+                        {t.cardio.repsPerSet}
+                      </span>
+                      <div className="flex gap-1.5">
+                        {[10, 20, 30].map((n) => (
+                          <button
+                            key={n}
+                            type="button"
+                            onClick={() => setTotalReps(n)}
+                            className={`flex-1 rounded-lg border py-1.5 font-mono text-xs transition ${
+                              totalReps === n
+                                ? 'border-rose-400/60 bg-rose-500/15 text-rose-200'
+                                : 'border-white/10 bg-black/30 text-zinc-400 hover:bg-white/5'
+                            }`}
+                          >
+                            {n}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div>
+                      <div className="mb-1 flex justify-between text-xs">
+                        <span className="font-medium text-zinc-300">{t.cardio.targetSize}</span>
+                        <span className="font-mono text-zinc-400">{targetSizeDeg.toFixed(1)}°</span>
+                      </div>
+                      <input
+                        type="range"
+                        min="0.8"
+                        max="3.5"
+                        step="0.2"
+                        value={targetSizeDeg}
+                        onChange={(e) => setTargetSizeDeg(parseFloat(e.target.value))}
+                        className="mt-2 w-full"
+                      />
+                    </div>
+                  </div>
+                </>
+              )}
 
               <div>
                 <div className="mb-1 flex justify-between text-xs">
@@ -555,46 +838,6 @@ export function CardioWorkout({
                   onChange={(e) => setEccentricityDeg(parseFloat(e.target.value))}
                   className="w-full"
                 />
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <span className="mb-1.5 block text-xs font-medium text-zinc-300">
-                    {t.cardio.repsPerSet}
-                  </span>
-                  <div className="flex gap-1.5">
-                    {[10, 20, 30].map((n) => (
-                      <button
-                        key={n}
-                        type="button"
-                        onClick={() => setTotalReps(n)}
-                        className={`flex-1 rounded-lg border py-1.5 font-mono text-xs transition ${
-                          totalReps === n
-                            ? 'border-rose-400/60 bg-rose-500/15 text-rose-200'
-                            : 'border-white/10 bg-black/30 text-zinc-400 hover:bg-white/5'
-                        }`}
-                      >
-                        {n}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div>
-                  <div className="mb-1 flex justify-between text-xs">
-                    <span className="font-medium text-zinc-300">{t.cardio.targetSize}</span>
-                    <span className="font-mono text-zinc-400">{targetSizeDeg.toFixed(1)}°</span>
-                  </div>
-                  <input
-                    type="range"
-                    min="0.8"
-                    max="3.5"
-                    step="0.2"
-                    value={targetSizeDeg}
-                    onChange={(e) => setTargetSizeDeg(parseFloat(e.target.value))}
-                    className="mt-2 w-full"
-                  />
-                </div>
               </div>
 
               {phase === 'setup' && (
@@ -619,7 +862,9 @@ export function CardioWorkout({
               <button
                 type="button"
                 onClick={startSet}
-                className="flex items-center gap-2 rounded-xl bg-rose-500 px-5 py-2.5 text-sm font-semibold text-zinc-950 transition hover:bg-rose-400"
+                className={`flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-zinc-950 transition ${
+                  mode === 'star' ? 'bg-sky-400 hover:bg-sky-300' : 'bg-rose-500 hover:bg-rose-400'
+                }`}
               >
                 <Play className="h-4 w-4 fill-current" />
                 {phase === 'running' ? t.cardio.restartBtn : t.cardio.startBtn}
@@ -631,10 +876,14 @@ export function CardioWorkout({
 
       {phase === 'running' && !configOpen && (
         <div className="pointer-events-none fixed inset-x-0 bottom-5 z-20 flex justify-center">
-          <div className="flex items-center gap-2 rounded-full border border-white/10 bg-black/55 px-4 py-1.5 text-xs text-zinc-400 backdrop-blur-md">
-            <ArrowLeftRight className="h-3.5 w-3.5 text-rose-400" />
+          <div className="flex items-center gap-2 rounded-full border border-white/10 bg-black/55 px-4 py-1.5 text-xs text-zinc-300 backdrop-blur-md">
+            <ArrowLeftRight className={`h-3.5 w-3.5 ${mode === 'star' ? 'text-sky-400' : 'text-rose-400'}`} />
             <span>
-              {mode === 'pro' ? t.cardio.hintPro(keyHint) : t.cardio.hintAnti(keyHint)}
+              {mode === 'star'
+                ? t.cardio.starHint(starBpm)
+                : mode === 'pro'
+                ? t.cardio.hintPro(keyHint)
+                : t.cardio.hintAnti(keyHint)}
             </span>
           </div>
         </div>
@@ -647,40 +896,48 @@ export function CardioWorkout({
               {t.cardio.summaryKicker} {savedFlag ? `· ${t.common.saved}` : ''}
             </p>
             <h2 className="mt-1 text-2xl font-bold text-white">
-              {t.cardio.summaryTitle(
-                mode === 'pro' ? t.cardio.proTitle : t.cardio.antiTitle,
-                t.cardio.axes[axis]
-              )}
+              {mode === 'star'
+                ? t.cardio.starTitle
+                : t.cardio.summaryTitle(
+                    mode === 'pro' ? t.cardio.proTitle : t.cardio.antiTitle,
+                    t.cardio.axes[axis]
+                  )}
             </h2>
 
-            <div className="mt-5 grid grid-cols-2 gap-3">
-              <div className="rounded-xl border border-white/8 bg-black/30 p-3">
-                <p className="text-[11px] uppercase tracking-wider text-zinc-500">
-                  {t.cardio.avgReaction}
-                </p>
-                <p className="mt-1 font-mono text-2xl font-bold text-white">{avgRt} ms</p>
+            {mode === 'star' ? (
+              <p className="mt-2 text-sm text-zinc-400">
+                {t.cardio.starSummaryDesc(starBeats, starBpm, starDurationSec)}
+              </p>
+            ) : (
+              <div className="mt-5 grid grid-cols-2 gap-3">
+                <div className="rounded-xl border border-white/8 bg-black/30 p-3">
+                  <p className="text-[11px] uppercase tracking-wider text-zinc-500">
+                    {t.cardio.avgReaction}
+                  </p>
+                  <p className="mt-1 font-mono text-2xl font-bold text-white">{avgRt} ms</p>
+                </div>
+                <div className="rounded-xl border border-white/8 bg-black/30 p-3">
+                  <p className="text-[11px] uppercase tracking-wider text-zinc-500">
+                    {t.cardio.accuracy}
+                  </p>
+                  <p className="mt-1 font-mono text-2xl font-bold text-emerald-300">
+                    {accuracyPct}%
+                  </p>
+                </div>
+                <div className="rounded-xl border border-white/8 bg-black/30 p-3">
+                  <p className="text-[11px] uppercase tracking-wider text-zinc-500">
+                    {t.cardio.bestJump}
+                  </p>
+                  <p className="mt-1 font-mono text-xl font-bold text-sky-300">{bestRt} ms</p>
+                </div>
+                <div className="rounded-xl border border-white/8 bg-black/30 p-3">
+                  <p className="text-[11px] uppercase tracking-wider text-zinc-500">
+                    {t.cardio.avgJumpSpeed}
+                  </p>
+                  <p className="mt-1 font-mono text-xl font-bold text-amber-300">{avgSpeed}°/s</p>
+                </div>
               </div>
-              <div className="rounded-xl border border-white/8 bg-black/30 p-3">
-                <p className="text-[11px] uppercase tracking-wider text-zinc-500">
-                  {t.cardio.accuracy}
-                </p>
-                <p className="mt-1 font-mono text-2xl font-bold text-emerald-300">
-                  {accuracyPct}%
-                </p>
-              </div>
-              <div className="rounded-xl border border-white/8 bg-black/30 p-3">
-                <p className="text-[11px] uppercase tracking-wider text-zinc-500">
-                  {t.cardio.bestJump}
-                </p>
-                <p className="mt-1 font-mono text-xl font-bold text-sky-300">{bestRt} ms</p>
-              </div>
-              <div className="rounded-xl border border-white/8 bg-black/30 p-3">
-                <p className="text-[11px] uppercase tracking-wider text-zinc-500">
-                  {t.cardio.avgJumpSpeed}
-                </p>
-                <p className="mt-1 font-mono text-xl font-bold text-amber-300">{avgSpeed}°/s</p>
-              </div>
-            </div>
+            )}
 
             <div className="mt-4">
               <ComfortRating

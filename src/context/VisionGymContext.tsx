@@ -221,12 +221,12 @@ export function VisionGymProvider({ children }: { children: React.ReactNode }) {
 
   const logSession = useCallback(async (session: WorkoutSession) => {
     await addWorkoutSession(session);
-    setSessions((prev) => [session, ...prev]);
+    setSessions((prev) => [session, ...prev.filter((s) => s.id !== session.id)]);
   }, []);
 
   const logContrastThreshold = useCallback(async (record: ContrastThresholdRecord) => {
     await addContrastThreshold(record);
-    setContrastThresholds((prev) => [record, ...prev]);
+    setContrastThresholds((prev) => [record, ...prev.filter((r) => r.id !== record.id)]);
   }, []);
 
   const resetAllData = useCallback(async () => {

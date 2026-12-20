@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Focus, Play, RotateCcw } from 'lucide-react';
 import { WorkoutShell } from '@/components/WorkoutShell';
 import { ComfortRating } from '@/components/ComfortRating';
@@ -44,6 +44,7 @@ export function AccommodateWorkout({
   const [step, setStep] = useState<number>(0); // even = NEAR, odd = FAR
   const [savedFlag, setSavedFlag] = useState(false);
   const [sessionId, setSessionId] = useState('');
+  const startedAtRef = useRef<string>('');
 
   const totalSteps = targetCycles * 2;
   const isNearBeat = step % 2 === 0;
@@ -94,6 +95,7 @@ export function AccommodateWorkout({
     setSavedFlag(false);
     setPostComfort(undefined);
     setSessionId('');
+    startedAtRef.current = new Date().toISOString();
     if (audioTick) playSoftTick(330);
     setPhase('running');
   }, [audioTick]);
@@ -101,7 +103,9 @@ export function AccommodateWorkout({
   // Metronome alternating Near <-> Far every cadenceSec
   useEffect(() => {
     if (phase !== 'running') return;
-    const startedIso = new Date().toISOString();
+    if (!startedAtRef.current) {
+      startedAtRef.current = new Date().toISOString();
+    }
 
     const interval = setInterval(() => {
       setStep((prev) => {
@@ -112,7 +116,7 @@ export function AccommodateWorkout({
           const id = `accommodate-${Date.now()}`;
           setSessionId(id);
           setPhase('summary');
-          void persistSession(id, startedIso, postComfort);
+          void persistSession(id, startedAtRef.current, postComfort);
           return prev;
         }
         if (audioTick) {
@@ -129,7 +133,7 @@ export function AccommodateWorkout({
     (rating: number) => {
       setPostComfort(rating);
       if (sessionId) {
-        void persistSession(sessionId, new Date().toISOString(), rating);
+        void persistSession(sessionId, startedAtRef.current || new Date().toISOString(), rating);
       }
     },
     [persistSession, sessionId]

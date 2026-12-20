@@ -114,6 +114,9 @@ function getLastMetricForModule(
         ? `8 × ${latest.summary.holdSeconds}s`
         : t.common.completed;
     case 'cardio':
+      if (latest.summary.mode === 'star') {
+        return `${t.cardio.starTitle} · ${latest.summary.bpm ?? 75} BPM`;
+      }
       return latest.summary.avgReactionTimeMs
         ? `${latest.summary.avgReactionTimeMs} ms · ${t.cardio.axes[latest.summary.axis ?? 'horizontal']}`
         : t.common.completed;
@@ -151,6 +154,9 @@ function formatSessionDetail(s: WorkoutSession, t: Translations): string {
     case 'warmup':
       return `${s.summary.holdSeconds ?? 5}s × 8${comfort}`;
     case 'cardio':
+      if (s.summary.mode === 'star') {
+        return `${t.cardio.starTitle} · ${s.summary.bpm ?? 75} BPM · ${s.reps} beats${comfort}`;
+      }
       return `${s.summary.mode === 'anti' ? t.cardio.antiTitle : t.cardio.proTitle} (${t.cardio.axes[s.summary.axis ?? 'horizontal']}) · ${s.summary.avgReactionTimeMs ?? 0} ms · ${s.summary.accuracyPct ?? 0}%${comfort}`;
     case 'flow':
       return `${t.flow.paths[s.summary.pathType ?? 'sinusoidal']} · ${s.summary.angularSpeedDegPerSec ?? 0}°/s · ${s.durationSec}s${comfort}`;

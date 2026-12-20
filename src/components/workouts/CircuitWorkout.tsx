@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { CheckCircle2, Play, SkipForward } from 'lucide-react';
+import { CheckCircle2, Play, SkipBack, SkipForward } from 'lucide-react';
 import { useVisionGym } from '@/context/VisionGymContext';
 import { WarmupWorkout } from '@/components/workouts/WarmupWorkout';
 import { CardioWorkout } from '@/components/workouts/CardioWorkout';
@@ -103,6 +103,9 @@ export function CircuitWorkout() {
   }
 
   const currentKey = steps[stepIdx];
+  const goPrev = () => {
+    setStepIdx((i) => Math.max(0, i - 1));
+  };
   const goNext = () => {
     if (stepIdx + 1 >= steps.length) {
       setDone(true);
@@ -120,14 +123,25 @@ export function CircuitWorkout() {
         <span className="text-zinc-500">·</span>
         <span className="font-semibold text-white">{t.circuit.steps[currentKey]}</span>
       </div>
-      <button
-        type="button"
-        onClick={goNext}
-        className="flex items-center gap-1 rounded-md bg-sky-500/20 px-2.5 py-1 text-[11px] font-medium text-sky-200 transition hover:bg-sky-500/35"
-      >
-        <SkipForward className="h-3 w-3" />
-        {stepIdx + 1 >= steps.length ? t.common.finishCircuit : t.common.nextStation}
-      </button>
+      <div className="flex items-center gap-1.5">
+        <button
+          type="button"
+          onClick={goPrev}
+          disabled={stepIdx === 0}
+          className="flex items-center gap-1 rounded-md bg-white/10 px-2.5 py-1 text-[11px] font-medium text-zinc-200 transition hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          <SkipBack className="h-3 w-3" />
+          {t.common.prevStation}
+        </button>
+        <button
+          type="button"
+          onClick={goNext}
+          className="flex items-center gap-1 rounded-md bg-sky-500/20 px-2.5 py-1 text-[11px] font-medium text-sky-200 transition hover:bg-sky-500/35"
+        >
+          <SkipForward className="h-3 w-3" />
+          {stepIdx + 1 >= steps.length ? t.common.finishCircuit : t.common.nextStation}
+        </button>
+      </div>
     </div>
   );
 

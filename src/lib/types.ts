@@ -10,12 +10,12 @@ export type WorkoutModule =
   | 'vergence'
   | 'accommodate'
   | 'cooldown';
-export type SaccadeMode = 'pro' | 'anti';
+export type SaccadeMode = 'pro' | 'anti' | 'star';
 export type SaccadeAxis = 'horizontal' | 'vertical' | 'diag-ne' | 'diag-nw' | 'multi';
 export type PursuitPathType = 'sinusoidal' | 'figure8' | 'lissajous' | 'bigH' | 'circle';
 export type AwarenessStimulusType = 'shapes' | 'gabor';
-export type VergenceMode = 'convergence' | 'divergence';
-export type VergenceTargetStyle = 'rings' | 'diamonds' | 'concentric';
+export type VergenceMode = 'convergence' | 'divergence' | 'rock';
+export type VergenceTargetStyle = 'rings' | 'diamonds' | 'concentric' | 'crosses' | 'pearls';
 export type CooldownResetType = 'pacer' | 'palming' | 'rapid-blink' | 'body-scan';
 
 export interface CalibrationSettings {
@@ -53,6 +53,7 @@ export interface WorkoutSummary {
   // Warm-Up (8-Way Eye Isometrics)
   holdSeconds?: number;
   directionsCompleted?: number;
+  returnToCenter?: boolean;
   // Cardio
   avgReactionTimeMs?: number;
   bestReactionTimeMs?: number;
@@ -61,6 +62,7 @@ export interface WorkoutSummary {
   mode?: SaccadeMode;
   axis?: SaccadeAxis;
   eccentricityDeg?: number;
+  bpm?: number;
   // Flow
   pathType?: PursuitPathType;
   angularSpeedDegPerSec?: number;

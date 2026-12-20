@@ -39,9 +39,9 @@ Reference implementation lives in:
   `const dt = lastFrameRef.current ? Math.min(0.05, (now - lastFrameRef.current) / 1000) : 0;`
 - Use arc-length-normalized stepping (`dsPerDu = hypot(x1 - x0, y1 - y0) / eps`) so angular velocity in `deg/s` (`degToPx(angularSpeedDegPerSec, ppd)`) stays uniform along curved and piecewise tracks (`sinusoidal`, `figure8`, `lissajous`, `bigH`, `circle`).
 - **Multi-axis & experimental canvas drills:**
-  - `WarmupWorkout`: 8-direction compass isometrics with optional 5s Body Scan countdown and circular hold-progress ring.
-  - `CardioWorkout`: supports `horizontal`, `vertical`, `diag-ne`, `diag-nw`, and `multi` (4-way) axes using clamped `eccentricityDegToPx`.
-  - `VergenceWorkout`: free-fusion target pairs (`rings`, `diamonds`, `concentric`) separated by exact `degToPx(separationDeg, ppd)`, with opposite top/bottom vernier suppression-check dots and live `←`/`→` separation tuning.
+  - `WarmupWorkout`: 8-direction compass isometrics with optional 5s Body Scan countdown, `1.5s` return-to-center exhale pause (`returnToCenter`), and circular hold-progress ring.
+  - `CardioWorkout`: supports `pro` / `anti` multi-axis modes (`horizontal`, `vertical`, `diag-ne`, `diag-nw`, `multi`) using clamped `eccentricityDegToPx`, plus **16-Point Metronome Star** (`mode: 'star'`, chord step `+7 mod 16`, `60–180 BPM`).
+  - `VergenceWorkout`: free-fusion modes (`convergence`, `divergence`, and `rock` alternating every `15s`) and target styles (`crosses` 4-dot anti-suppression crosses with stereo inner ring, `pearls` 7-pair gliding chain, `rings`, `diamonds`, `concentric`) separated by exact `degToPx(separationDeg, ppd)`, with live `←`/`→` separation tuning.
   - `AccommodateWorkout`: PPD-calibrated 11×8 Hart letter grid alternating `NEAR` and `FAR` beats with optional Web Audio tick (`src/lib/audio.ts`).
   - `CooldownWorkout`: 4 reset modes — Slow Blink Pacer (15/min), Rapid Blink Burst (10s), pure `#000000` Palming Blackout (30s/60s, exit on `ESC`/click, plays gentle chime), and Body Scan / Orbital Rim (45s).
 - **Optional local-only webcam mirror:** pass `enableWebcamMirror` to `WorkoutShell` to offer a corner `WebcamMirror` preview with a vertical nose-line guide for checking head stillness (tracks stopped on close/unmount; no frames leave the browser).
