@@ -1,4 +1,5 @@
 import type {
+  AgeGroup,
   CalibrationSettings,
   ContrastThresholdRecord,
   CooldownSettings,
@@ -138,6 +139,21 @@ export async function getVoiceEnabled(): Promise<boolean> {
 
 export async function saveVoiceEnabled(enabled: boolean): Promise<void> {
   await setSetting('voiceEnabled', enabled);
+}
+
+const VALID_AGE_GROUPS: AgeGroup[] = ['none', '18-29', '30-44', '45-59', '60+'];
+
+export async function getAgeGroup(): Promise<AgeGroup> {
+  try {
+    const saved = await getSetting<AgeGroup>('ageGroup');
+    return saved && VALID_AGE_GROUPS.includes(saved) ? saved : 'none';
+  } catch {
+    return 'none';
+  }
+}
+
+export async function saveAgeGroup(ageGroup: AgeGroup): Promise<void> {
+  await setSetting('ageGroup', ageGroup);
 }
 
 export async function saveCooldownSettings(settings: CooldownSettings): Promise<void> {

@@ -98,6 +98,8 @@ export function CardioWorkout({
     ppd,
     maxSafeEccentricityDeg,
     ambientHex,
+    ageGroup,
+    setCalibrationOpen,
     sessions,
     logSession,
     setWorkoutActive,
@@ -257,6 +259,7 @@ export function CardioWorkout({
           avgRtMs: avgRtVal,
           accuracyPct: accuracyPctVal,
           starBpm,
+          ageGroup,
           priorSessions: sessions,
         })
       );
@@ -265,7 +268,7 @@ export function CardioWorkout({
       setSessionId(id);
       await persistSession(allResults, id, postComfort);
     },
-    [clearPendingTimer, mode, persistSession, postComfort, sessions, starBpm]
+    [ageGroup, clearPendingTimer, mode, persistSession, postComfort, sessions, starBpm]
   );
 
   const handlePostComfort = useCallback(
@@ -1051,6 +1054,24 @@ export function CardioWorkout({
                     }
                     nextStepLabel={t.stationGuides.nextStepLabel}
                     nextStep={t.stationGuides.cardio.nextActions[cardioInsight.nextAction]}
+                    benchmark={cardioInsight.benchmark}
+                    benchmarkLabel={
+                      ageGroup !== 'none'
+                        ? t.stationGuides.typicalRangeLabel(
+                            t.calibration.ageGroupLabels[ageGroup]
+                          )
+                        : undefined
+                    }
+                    youLabel={t.stationGuides.youLabel}
+                    benchmarkPrompt={
+                      mode !== 'star' && ageGroup === 'none'
+                        ? {
+                            text: t.stationGuides.benchmarkPromptText,
+                            actionLabel: t.stationGuides.benchmarkPromptAction,
+                            onAction: () => setCalibrationOpen(true),
+                          }
+                        : undefined
+                    }
                     footnote={t.stationGuides.conditioningNote}
                   />
                 </div>

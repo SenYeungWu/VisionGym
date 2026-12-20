@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronDown, ChevronUp, Dumbbell, Info, Play, RotateCcw, Sparkles, TrendingUp, Volume2 } from 'lucide-react';
 import { WorkoutShell } from '@/components/WorkoutShell';
+import { BenchmarkRangeBar } from '@/components/BenchmarkRangeBar';
 import { useVisionGym } from '@/context/VisionGymContext';
 import { clamp, cpdToPixelsPerCycle, isNyquistSafe } from '@/lib/calibration';
 import { drawGaborWithOptionalFlankers } from '@/lib/gabor';
@@ -35,6 +36,8 @@ export function StrengthWorkout() {
     calibration,
     ppd,
     ambientHex,
+    ageGroup,
+    setCalibrationOpen,
     contrastThresholds,
     logSession,
     logContrastThreshold,
@@ -230,6 +233,7 @@ export function StrengthWorkout() {
       trials: sc.trials.length,
       maxTrials: MAX_TRIALS,
       minContrast: MIN_CONTRAST,
+      ageGroup,
       priorRecords: contrastThresholds,
     });
 
@@ -269,6 +273,7 @@ export function StrengthWorkout() {
 
     setSavedFlag(true);
   }, [
+    ageGroup,
     clearTimer,
     contrastThresholds,
     flankersEnabled,
@@ -732,6 +737,27 @@ export function StrengthWorkout() {
                   <p className="font-medium text-emerald-300/95">{trendLine}</p>
                   <p className="text-zinc-400">{qualityLine}</p>
                 </div>
+
+                {interpretation.benchmark ? (
+                  <BenchmarkRangeBar
+                    benchmark={interpretation.benchmark}
+                    label={t.stationGuides.typicalRangeLabel(
+                      t.calibration.ageGroupLabels[ageGroup]
+                    )}
+                    youLabel={t.stationGuides.youLabel}
+                  />
+                ) : (
+                  <div className="flex items-center justify-between gap-2 rounded-lg border border-white/8 bg-black/20 px-3 py-2 text-[11px]">
+                    <span className="text-zinc-400">{t.stationGuides.benchmarkPromptText}</span>
+                    <button
+                      type="button"
+                      onClick={() => setCalibrationOpen(true)}
+                      className="shrink-0 font-medium text-sky-300 underline decoration-sky-400/40 underline-offset-2 transition hover:text-sky-200"
+                    >
+                      {t.stationGuides.benchmarkPromptAction}
+                    </button>
+                  </div>
+                )}
 
                 <div className="rounded-lg border border-amber-400/20 bg-amber-500/8 px-3 py-2 text-[11px]">
                   <span className="font-semibold text-amber-300">{t.strength.nextStepLabel}: </span>

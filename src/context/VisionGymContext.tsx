@@ -24,12 +24,14 @@ import {
   addContrastThreshold,
   addWorkoutSession,
   clearAllData,
+  getAgeGroup,
   getCalibrationSettings,
   getContrastThresholds,
   getCooldownSettings,
   getLocale,
   getVoiceEnabled,
   getWorkoutSessions,
+  saveAgeGroup,
   saveCalibrationSettings,
   saveCooldownSettings,
   saveLocale,
@@ -38,6 +40,7 @@ import {
 import { getTranslations, type Translations } from '@/lib/i18n';
 import { preloadCues, speakCue, stopVoice, type VoiceCueId } from '@/lib/voice';
 import type {
+  AgeGroup,
   CalibrationSettings,
   ContrastThresholdRecord,
   CooldownSettings,
@@ -55,6 +58,8 @@ interface VisionGymContextValue {
   toggleVoice: () => void;
   speak: (cueId: VoiceCueId, opts?: { interrupt?: boolean }) => void;
   stopSpeech: () => void;
+  ageGroup: AgeGroup;
+  updateAgeGroup: (next: AgeGroup) => Promise<void>;
   calibration: CalibrationSettings;
   ppd: number;
   horizontalFovDeg: number;
@@ -90,6 +95,7 @@ export function VisionGymProvider({ children }: { children: React.ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
   const [locale, setLocaleState] = useState<Locale>('en');
   const [voiceEnabled, setVoiceEnabled] = useState<boolean>(true);
+  const [ageGroup, setAgeGroupState] = useState<AgeGroup>('none');
   const [calibration, setCalibration] = useState<CalibrationSettings>(DEFAULT_CALIBRATION);
   const [cooldown, setCooldown] = useState<CooldownSettings>(DEFAULT_COOLDOWN);
   const [sessions, setSessions] = useState<WorkoutSession[]>([]);
@@ -113,7 +119,7 @@ export function VisionGymProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let cancelled = false;
     async function hydrate() {
-      const [savedCal, savedCooldown, savedSessions, savedThresholds, savedLocale, savedVoice] =
+      const [savedCal, savedCooldown, savedSessions, savedThresholds, savedLocale, savedVoice, savedAge] =
         await Promise.all([
           getCalibrationSettings(),
           getCooldownSettings(),
@@ -121,12 +127,14 @@ export function VisionGymProvider({ children }: { children: React.ReactNode }) {
           getContrastThresholds(),
           getLocale(),
           getVoiceEnabled(),
+          getAgeGroup(),
         ]);
 
       if (cancelled) return;
 
       setLocaleState(savedLocale);
       setVoiceEnabled(savedVoice);
+      setAgeGroupState(savedAge);
 
       if (savedCal) {
         setCalibration({ ...DEFAULT_CALIBRATION, ...savedCal });
@@ -216,6 +224,11 @@ export function VisionGymProvider({ children }: { children: React.ReactNode }) {
     stopVoice();
   }, []);
 
+  const updateAgeGroup = useCallback(async (next: AgeGroup) => {
+    setAgeGroupState(next);
+    await saveAgeGroup(next);
+  }, []);
+
   const updateCalibration = useCallback(async (next: CalibrationSettings) => {
     const normalized: CalibrationSettings = {
       ...next,
@@ -267,6 +280,7 @@ export function VisionGymProvider({ children }: { children: React.ReactNode }) {
 
   const resetAllData = useCallback(async () => {
     await clearAllData();
+    setAgeGroupState('none');
     setCalibration(DEFAULT_CALIBRATION);
     setCooldown(DEFAULT_COOLDOWN);
     setSessions([]);
@@ -367,6 +381,8 @@ export function VisionGymProvider({ children }: { children: React.ReactNode }) {
       toggleVoice,
       speak,
       stopSpeech,
+      ageGroup,
+      updateAgeGroup,
       calibration,
       ppd,
       horizontalFovDeg,
@@ -404,6 +420,8 @@ export function VisionGymProvider({ children }: { children: React.ReactNode }) {
       toggleVoice,
       speak,
       stopSpeech,
+      ageGroup,
+      updateAgeGroup,
       calibration,
       ppd,
       horizontalFovDeg,

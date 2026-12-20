@@ -2,6 +2,8 @@
 
 import React from 'react';
 import { TrendingUp } from 'lucide-react';
+import { BenchmarkRangeBar } from '@/components/BenchmarkRangeBar';
+import type { BenchmarkRange } from '@/lib/interpretation';
 
 export type InsightTone = 'sky' | 'amber' | 'emerald' | 'teal' | 'violet' | 'rose';
 
@@ -20,6 +22,14 @@ export interface StationInsightCardProps {
   badgeTone?: InsightTone;
   takeaway: string;
   detail?: string;
+  benchmark?: BenchmarkRange | null;
+  benchmarkLabel?: string;
+  youLabel?: string;
+  benchmarkPrompt?: {
+    text: string;
+    actionLabel: string;
+    onAction: () => void;
+  };
   nextStepLabel?: string;
   nextStep?: string;
   footnote?: string;
@@ -31,6 +41,10 @@ export function StationInsightCard({
   badgeTone = 'sky',
   takeaway,
   detail,
+  benchmark,
+  benchmarkLabel,
+  youLabel,
+  benchmarkPrompt,
   nextStepLabel,
   nextStep,
   footnote,
@@ -53,6 +67,23 @@ export function StationInsightCard({
 
       <p className="text-xs leading-relaxed text-zinc-200">{takeaway}</p>
       {detail && <p className="text-[11px] leading-relaxed text-emerald-300/95">{detail}</p>}
+
+      {benchmark && benchmarkLabel && youLabel && (
+        <BenchmarkRangeBar benchmark={benchmark} label={benchmarkLabel} youLabel={youLabel} />
+      )}
+
+      {!benchmark && benchmarkPrompt && (
+        <div className="flex items-center justify-between gap-2 rounded-lg border border-white/8 bg-black/20 px-3 py-2 text-[11px]">
+          <span className="text-zinc-400">{benchmarkPrompt.text}</span>
+          <button
+            type="button"
+            onClick={benchmarkPrompt.onAction}
+            className="shrink-0 font-medium text-sky-300 underline decoration-sky-400/40 underline-offset-2 transition hover:text-sky-200"
+          >
+            {benchmarkPrompt.actionLabel}
+          </button>
+        </div>
+      )}
 
       {nextStep && (
         <div className="rounded-lg border border-sky-400/20 bg-sky-500/8 px-3 py-2 text-[11px]">

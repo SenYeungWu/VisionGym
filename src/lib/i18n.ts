@@ -1,5 +1,6 @@
 import type { CardioNextAction, AwarenessNextAction, SimpleConditioningBand, StrengthBand, StrengthNextAction } from './interpretation';
 import type {
+  AgeGroup,
   CooldownResetType,
   Locale,
   PointerDrillMode,
@@ -91,6 +92,9 @@ export interface Translations {
     nyquistLimit: string;
     maxCpd: string;
     oneDegRef: string;
+    ageGroupTitle: string;
+    ageGroupHint: string;
+    ageGroupLabels: Record<AgeGroup, string>;
     resetData: string;
     confirmClear: string;
     saveCalibration: string;
@@ -356,6 +360,18 @@ export interface Translations {
     pointerAssistDesc: string;
     pointerAssistReadout: (dist: string) => string;
     sepHint: (sep: string) => string;
+    previewTitle: string;
+    previewBefore: string;
+    previewAfter: string;
+    previewHint: string;
+    ipdWarning: (cm: string) => string;
+    lockOnKicker: string;
+    lockOnStartBtn: string;
+    driftBtn: string;
+    driftingStatus: string;
+    lockOnStepsConv: [string, string, string];
+    lockOnStepsDiv: [string, string, string];
+    backToSetup: string;
     summaryKicker: string;
     summaryDesc: (sec: number, sep: string, style: string) => string;
   };
@@ -471,6 +487,10 @@ export interface Translations {
     insightHeading: string;
     nextStepLabel: string;
     conditioningNote: string;
+    typicalRangeLabel: (age: string) => string;
+    youLabel: string;
+    benchmarkPromptText: string;
+    benchmarkPromptAction: string;
     bands: Record<SimpleConditioningBand, string>;
     warmup: {
       benefit: string;
@@ -616,6 +636,16 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       nyquistLimit: 'Nyquist Limit',
       maxCpd: 'max CPD',
       oneDegRef: '1° visual reference:',
+      ageGroupTitle: 'Optional Age Group (conditioning benchmarks)',
+      ageGroupHint:
+        'Stored 100% locally in your browser. Adds age-adjusted typical desktop ranges to Strength, Cardio & Awareness summaries.',
+      ageGroupLabels: {
+        none: 'Off',
+        '18-29': '18–29',
+        '30-44': '30–44',
+        '45-59': '45–59',
+        '60+': '60+',
+      },
       resetData: 'Reset Local Data',
       confirmClear: 'Confirm Clear All',
       saveCalibration: 'Save Calibration',
@@ -1022,6 +1052,28 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       pointerAssistDesc: 'Shows exact tip distance from eyes to trigger 3 fused targets.',
       pointerAssistReadout: (dist) => `Hold pointer tip ~${dist} from eyes`,
       sepHint: (sep) => `← / → sep (${sep}°)`,
+      previewTitle: 'What fusion looks like (2 → 3)',
+      previewBefore: 'On screen: 2',
+      previewAfter: 'Fused: 3 (hold center)',
+      previewHint:
+        'Relax until the two inner copies overlap into a crisp 3rd center cross showing all 4 dots.',
+      ipdWarning: (cm) =>
+        `Separation is ~${cm} cm (close to or wider than average eye spacing). Try 2.5°–3.5° for easier divergence.`,
+      lockOnKicker: 'Untimed Lock-On · Find 3 shapes first',
+      lockOnStartBtn: 'I see 3 — Start Timer (Space)',
+      driftBtn: 'Drift From 0° (R)',
+      driftingStatus: 'Drifting apart — hold soft gaze…',
+      lockOnStepsConv: [
+        'Hold a fingertip or pointer tip halfway between your nose and the screen.',
+        'Stare only at the tip — the two targets behind it will blur into 3 or 4 shapes.',
+        'Slowly slide the tip closer/farther until the inner shapes merge into 3, then lower your hand softly.',
+      ],
+      lockOnStepsDiv: [
+        'Look briefly over the top of the monitor at a far wall with a soft "daydream" gaze.',
+        'Drop your eyes down onto the merged shapes without refocusing on the glass.',
+        'Let them drift slowly apart into 3 shapes — press R anytime to replay the drift from 0°.',
+      ],
+      backToSetup: 'Setup',
       summaryKicker: 'Vergence Complete',
       summaryDesc: (sec, sep, style) =>
         `Held ${sec}s ending at ${sep}° separation (${style}).`,
@@ -1180,6 +1232,10 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       nextStepLabel: 'Suggested next step',
       conditioningNote:
         'Visual conditioning guidance only — not a medical diagnosis and does not alter refractive errors.',
+      typicalRangeLabel: (age) => `Typical desktop range (${age})`,
+      youLabel: 'You',
+      benchmarkPromptText: 'Want an age-adjusted reference range?',
+      benchmarkPromptAction: 'Set age group',
       bands: {
         building: 'Building',
         solid: 'Solid',
@@ -1410,6 +1466,15 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       nyquistLimit: '奈奎斯特极限',
       maxCpd: '最高 CPD',
       oneDegRef: '1° 视角参考条：',
+      ageGroupTitle: '可选年龄段（用于训练参考区间）',
+      ageGroupHint: '100% 本地保存在浏览器中。为力量、扫视与觉察训练小结提供按年龄调整的桌面参考区间。',
+      ageGroupLabels: {
+        none: '关闭',
+        '18-29': '18–29',
+        '30-44': '30–44',
+        '45-59': '45–59',
+        '60+': '60+',
+      },
       resetData: '重置本地数据',
       confirmClear: '确认清空全部',
       saveCalibration: '保存标定',
@@ -1804,6 +1869,27 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       pointerAssistDesc: '精确计算杆尖到双眼的距离，帮助你轻松融合出第三个图形。',
       pointerAssistReadout: (dist) => `将杆尖停在距眼睛约 ${dist} 处`,
       sepHint: (sep) => `← / → 调节间距 (${sep}°)`,
+      previewTitle: '成功融合的效果（2 → 3）',
+      previewBefore: '屏幕原图：2 个',
+      previewAfter: '融合后：3 个（稳住中间）',
+      previewHint: '放松视线，让内侧两个图形叠合成清晰的中间第 3 个十字（4 个白点同时可见）。',
+      ipdWarning: (cm) =>
+        `当前间距约 ${cm} cm（已接近或超过成人平均瞳距）。建议散开练习从 2.5°–3.5° 开始更轻松。`,
+      lockOnKicker: '不计时预备 · 先找到第 3 个融合像',
+      lockOnStartBtn: '看到 3 个了 — 开始计时 (Space)',
+      driftBtn: '从重合慢慢分开 (R)',
+      driftingStatus: '正在缓缓分开——保持柔和凝视…',
+      lockOnStepsConv: [
+        '将手指或指针尖端举在鼻尖与屏幕正中间。',
+        '双眼只盯着指尖——后方的两个图形会自然模糊并分裂成 3–4 个。',
+        '缓慢前后移动指尖，直到内侧两个叠合成 3 个，再轻柔放下手指稳住中间像。',
+      ],
+      lockOnStepsDiv: [
+        '先越过屏幕上方望向远墙，保持像“发呆”一样柔和放松的视线。',
+        '不重新对焦屏幕表面，轻轻把目光落回重合的图形上。',
+        '让它们慢慢分开成 3 个图形——随时按 R 可重新从 0° 重合缓缓拉开。',
+      ],
+      backToSetup: '返回设置',
       summaryKicker: '聚散训练完成',
       summaryDesc: (sec, sep, style) => `保持 ${sec} 秒，结束间距 ${sep}°（${style}）。`,
     },
@@ -1956,6 +2042,10 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       insightHeading: '本次训练小结',
       nextStepLabel: '建议下一步',
       conditioningNote: '仅作视觉体能训练参考，非医学诊断，不改变屈光不正度数。',
+      typicalRangeLabel: (age) => `常见桌面参考区间（${age}）`,
+      youLabel: '当前',
+      benchmarkPromptText: '想对比同年龄段常见参考区间？',
+      benchmarkPromptAction: '设置年龄段',
       bands: {
         building: '基础建立中',
         solid: '稳健',

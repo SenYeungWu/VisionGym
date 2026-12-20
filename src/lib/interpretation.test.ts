@@ -314,6 +314,7 @@ describe('interpretCardioResult', () => {
       rtDeltaMs: null,
       previousRtMs: null,
       nextAction: 'increase-bpm',
+      benchmark: null,
     });
 
     expect(
@@ -346,6 +347,7 @@ describe('interpretCardioResult', () => {
       rtDeltaMs: -60,
       previousRtMs: 460,
       nextAction: 'try-anti',
+      benchmark: null,
     });
 
     expect(
@@ -388,7 +390,7 @@ describe('interpretAwarenessResult', () => {
         centralAccPct: 60,
         stimulusType: 'shapes',
       })
-    ).toEqual({ band: 'solid', nextAction: 'focus-center' });
+    ).toEqual({ band: 'solid', nextAction: 'focus-center', benchmark: null });
 
     expect(
       interpretAwarenessResult({
@@ -397,7 +399,7 @@ describe('interpretAwarenessResult', () => {
         centralAccPct: 90,
         stimulusType: 'shapes',
       })
-    ).toEqual({ band: 'solid', nextAction: 'train-far' });
+    ).toEqual({ band: 'solid', nextAction: 'train-far', benchmark: null });
 
     expect(
       interpretAwarenessResult({
@@ -406,7 +408,7 @@ describe('interpretAwarenessResult', () => {
         centralAccPct: 88,
         stimulusType: 'shapes',
       })
-    ).toEqual({ band: 'sharp', nextAction: 'try-gabor' });
+    ).toEqual({ band: 'sharp', nextAction: 'try-gabor', benchmark: null });
 
     expect(
       interpretAwarenessResult({
@@ -415,6 +417,102 @@ describe('interpretAwarenessResult', () => {
         centralAccPct: 88,
         stimulusType: 'gabor',
       })
-    ).toEqual({ band: 'sharp', nextAction: 'repeat-steady' });
+    ).toEqual({ band: 'sharp', nextAction: 'repeat-steady', benchmark: null });
+  });
+});
+
+describe('age-group benchmark adjustments', () => {
+  it('returns null benchmark when ageGroup is none', () => {
+    expect(
+      interpretStrengthResult({
+        thresholdContrast: 0.02,
+        contrastSensitivity: 50,
+        spatialFrequencyCpd: 6,
+        flankersEnabled: false,
+        reversals: 8,
+        trials: 28,
+        ageGroup: 'none',
+        priorRecords: [],
+      }).benchmark
+    ).toBeNull();
+  });
+
+  it('uses fairer age-adjusted bands for 60+ vs 18-29 across Strength, Cardio, and Awareness', () => {
+    // Strength 6 CPD, CS = 40: solid for 18-29, sharp for 60+
+    const strengthYoung = interpretStrengthResult({
+      thresholdContrast: 0.025,
+      contrastSensitivity: 40,
+      spatialFrequencyCpd: 6,
+      flankersEnabled: false,
+      reversals: 8,
+      trials: 28,
+      ageGroup: '18-29',
+      priorRecords: [],
+    });
+    const strengthSenior = interpretStrengthResult({
+      thresholdContrast: 0.025,
+      contrastSensitivity: 40,
+      spatialFrequencyCpd: 6,
+      flankersEnabled: false,
+      reversals: 8,
+      trials: 28,
+      ageGroup: '60+',
+      priorRecords: [],
+    });
+    expect(strengthYoung.band).toBe('solid');
+    expect(strengthSenior.band).toBe('sharp');
+    expect(strengthSenior.benchmark).toMatchObject({
+      typicalLow: 24,
+      typicalHigh: 70,
+      higherIsBetter: true,
+    });
+
+    // Cardio Pro, 500 ms @ 92%: solid for 18-29, sharp for 60+
+    const cardioYoung = interpretCardioResult({
+      mode: 'pro',
+      avgRtMs: 500,
+      accuracyPct: 92,
+      ageGroup: '18-29',
+      priorSessions: [],
+    });
+    const cardioSenior = interpretCardioResult({
+      mode: 'pro',
+      avgRtMs: 500,
+      accuracyPct: 92,
+      ageGroup: '60+',
+      priorSessions: [],
+    });
+    expect(cardioYoung.band).toBe('solid');
+    expect(cardioSenior.band).toBe('sharp');
+    expect(cardioSenior.benchmark).toMatchObject({
+      typicalLow: 400,
+      typicalHigh: 575,
+      higherIsBetter: false,
+      unit: 'ms',
+    });
+
+    // Awareness 78% periph @ 76% central: solid for 18-29, sharp for 60+
+    const awYoung = interpretAwarenessResult({
+      periphAccPct: 78,
+      farAccPct: 70,
+      centralAccPct: 76,
+      stimulusType: 'shapes',
+      ageGroup: '18-29',
+    });
+    const awSenior = interpretAwarenessResult({
+      periphAccPct: 78,
+      farAccPct: 70,
+      centralAccPct: 76,
+      stimulusType: 'shapes',
+      ageGroup: '60+',
+    });
+    expect(awYoung.band).toBe('solid');
+    expect(awSenior.band).toBe('sharp');
+    expect(awSenior.benchmark).toMatchObject({
+      typicalLow: 58,
+      typicalHigh: 86,
+      higherIsBetter: true,
+      unit: '%',
+    });
   });
 });

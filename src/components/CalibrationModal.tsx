@@ -11,13 +11,17 @@ import {
   detectBrowserDisplay,
   inchesToCm,
 } from '@/lib/calibration';
-import type { CalibrationSettings, CurvatureRadiusMm, UnitSystem } from '@/lib/types';
+import type { AgeGroup, CalibrationSettings, CurvatureRadiusMm, UnitSystem } from '@/lib/types';
 import { useVisionGym } from '@/context/VisionGymContext';
+
+const AGE_GROUPS: AgeGroup[] = ['none', '18-29', '30-44', '45-59', '60+'];
 
 export function CalibrationModal() {
   const {
     t,
     calibration,
+    ageGroup,
+    updateAgeGroup,
     isCalibrationOpen,
     setCalibrationOpen,
     updateCalibration,
@@ -25,16 +29,18 @@ export function CalibrationModal() {
   } = useVisionGym();
 
   const [draft, setDraft] = useState<CalibrationSettings>(calibration);
+  const [draftAgeGroup, setDraftAgeGroup] = useState<AgeGroup>(ageGroup);
   const [confirmReset, setConfirmReset] = useState(false);
   const [detectedLabel, setDetectedLabel] = useState<string | null>(null);
 
   useEffect(() => {
     if (isCalibrationOpen) {
       setDraft(calibration);
+      setDraftAgeGroup(ageGroup);
       setConfirmReset(false);
       setDetectedLabel(null);
     }
-  }, [isCalibrationOpen, calibration]);
+  }, [isCalibrationOpen, calibration, ageGroup]);
 
   const livePPD = useMemo(() => computePPD(draft), [draft]);
   const liveFOV = useMemo(() => computeHorizontalFOVDeg(draft), [draft]);
@@ -94,7 +100,7 @@ export function CalibrationModal() {
   }
 
   async function handleSave() {
-    await updateCalibration(draft);
+    await Promise.all([updateCalibration(draft), updateAgeGroup(draftAgeGroup)]);
     setCalibrationOpen(false);
   }
 
@@ -304,6 +310,29 @@ export function CalibrationModal() {
             <span>{t.calibration.neutralDim}</span>
             <span>{t.calibration.brightRoom}</span>
           </div>
+        </div>
+
+        <div className="mt-4 rounded-xl border border-white/10 bg-black/25 p-3.5">
+          <span className="block text-xs font-medium text-zinc-300">
+            {t.calibration.ageGroupTitle}
+          </span>
+          <div className="mt-2 grid grid-cols-5 gap-1.5">
+            {AGE_GROUPS.map((g) => (
+              <button
+                key={g}
+                type="button"
+                onClick={() => setDraftAgeGroup(g)}
+                className={`rounded-lg border py-1.5 text-xs font-medium transition ${
+                  draftAgeGroup === g
+                    ? 'border-sky-400/60 bg-sky-500/15 text-sky-200'
+                    : 'border-white/10 bg-black/30 text-zinc-400 hover:bg-white/5 hover:text-zinc-200'
+                }`}
+              >
+                {t.calibration.ageGroupLabels[g]}
+              </button>
+            ))}
+          </div>
+          <p className="mt-1.5 text-[11px] text-zinc-500">{t.calibration.ageGroupHint}</p>
         </div>
 
         <div className="mt-5 grid grid-cols-3 gap-3 rounded-xl border border-sky-400/20 bg-sky-950/20 p-4">

@@ -41,6 +41,8 @@ export function AwarenessWorkout() {
     ppd,
     maxSafeEccentricityDeg,
     ambientHex,
+    ageGroup,
+    setCalibrationOpen,
     logSession,
     setWorkoutActive,
     speak,
@@ -698,6 +700,7 @@ export function AwarenessWorkout() {
                 farAccPct: farPct,
                 centralAccPct: centralPct,
                 stimulusType,
+                ageGroup,
               });
               return (
                 <div className="mt-4">
@@ -712,6 +715,24 @@ export function AwarenessWorkout() {
                         : 'sky'
                     }
                     takeaway={t.stationGuides.awareness.takeaway(periphPct, centralPct)}
+                    benchmark={insight.benchmark}
+                    benchmarkLabel={
+                      ageGroup !== 'none'
+                        ? t.stationGuides.typicalRangeLabel(
+                            t.calibration.ageGroupLabels[ageGroup]
+                          )
+                        : undefined
+                    }
+                    youLabel={t.stationGuides.youLabel}
+                    benchmarkPrompt={
+                      ageGroup === 'none'
+                        ? {
+                            text: t.stationGuides.benchmarkPromptText,
+                            actionLabel: t.stationGuides.benchmarkPromptAction,
+                            onAction: () => setCalibrationOpen(true),
+                          }
+                        : undefined
+                    }
                     nextStepLabel={t.stationGuides.nextStepLabel}
                     nextStep={t.stationGuides.awareness.nextActions[insight.nextAction]}
                     footnote={t.stationGuides.conditioningNote}
