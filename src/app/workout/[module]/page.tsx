@@ -10,6 +10,7 @@ import { AwarenessWorkout } from '@/components/workouts/AwarenessWorkout';
 import { StrengthWorkout } from '@/components/workouts/StrengthWorkout';
 import { VergenceWorkout } from '@/components/workouts/VergenceWorkout';
 import { AccommodateWorkout } from '@/components/workouts/AccommodateWorkout';
+import { PointerWorkout } from '@/components/workouts/PointerWorkout';
 import { CooldownWorkout } from '@/components/workouts/CooldownWorkout';
 import { CircuitWorkout } from '@/components/workouts/CircuitWorkout';
 
@@ -34,6 +35,8 @@ function WorkoutModuleContent() {
       return <VergenceWorkout />;
     case 'accommodate':
       return <AccommodateWorkout />;
+    case 'pointer':
+      return <PointerWorkout />;
     case 'cooldown':
       return <CooldownWorkout />;
     case 'circuit':

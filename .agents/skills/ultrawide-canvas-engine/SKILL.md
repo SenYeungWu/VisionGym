@@ -12,7 +12,7 @@ Reference implementation lives in:
 - `src/components/WorkoutShell.tsx`
 - `src/app/globals.css`
 - `src/lib/gabor.ts`
-- `src/components/workouts/{Warmup,Cardio,Flow,Awareness,Strength,Vergence,Accommodate,Cooldown,Circuit}Workout.tsx`
+- `src/components/workouts/{Warmup,Cardio,Flow,Awareness,Strength,Vergence,Accommodate,Pointer,Cooldown,Circuit}Workout.tsx`
 - `src/components/WebcamMirror.tsx`, `src/lib/audio.ts`
 
 ## Full-Screen 32:9 Shell Rules

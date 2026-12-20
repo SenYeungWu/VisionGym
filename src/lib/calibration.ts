@@ -161,6 +161,32 @@ export function formatPhysicalLength(cm: number, unitSystem: 'imperial' | 'metri
   return `${cm.toFixed(1)} cm`;
 }
 
+/**
+ * Converts horizontal angular separation between two free-fusion targets (deg)
+ * into physical screen separation (cm) at viewingDistanceCm.
+ */
+export function separationDegToCm(separationDeg: number, viewingDistanceCm: number): number {
+  const safeD = Math.max(1, viewingDistanceCm);
+  const clampedDeg = clamp(separationDeg, 0, 60);
+  return 2 * safeD * Math.tan((clampedDeg * Math.PI) / 360);
+}
+
+/**
+ * Computes the exact distance from the viewer's eyes (cm) to hold a physical pointer tip
+ * so that crossing sightlines onto the tip merge two screen targets separated by separationCm.
+ * Formula: d_tip = (D * IPD) / (IPD + S)
+ */
+export function computeConvergenceTipDistanceCm(
+  viewingDistanceCm: number,
+  separationCm: number,
+  ipdCm = 6.3
+): number {
+  const d = Math.max(1, viewingDistanceCm);
+  const s = Math.max(0, separationCm);
+  const ipd = Math.max(4, ipdCm);
+  return (d * ipd) / (ipd + s);
+}
+
 export interface DetectedDisplayInfo {
   resolutionWidth: number;
   resolutionHeight: number;

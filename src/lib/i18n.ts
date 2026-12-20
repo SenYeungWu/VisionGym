@@ -1,6 +1,7 @@
 import type {
   CooldownResetType,
   Locale,
+  PointerDrillMode,
   PursuitPathType,
   SaccadeAxis,
   VergenceMode,
@@ -328,9 +329,40 @@ export interface Translations {
     cueCrosses: string;
     cuePearls: string;
     rockPhaseLabel: (sub: string) => string;
+    pointerAssistToggle: string;
+    pointerAssistDesc: string;
+    pointerAssistReadout: (dist: string) => string;
     sepHint: (sep: string) => string;
     summaryKicker: string;
     summaryDesc: (sec: number, sep: string, style: string) => string;
+  };
+  pointer: {
+    shellTitle: string;
+    phaseLabel: string;
+    setupTitle: string;
+    setupDesc: string;
+    tipPrepNote: string;
+    modes: Record<PointerDrillMode, { title: string; desc: string }>;
+    cyclesLabel: string;
+    beatSecLabel: string;
+    bpmLabel: string;
+    audioTick: string;
+    startBtn: string;
+    hudMode: string;
+    hudPhase: string;
+    hudTime: string;
+    hudFlashes: string;
+    phaseTipIn: string;
+    phaseScreen: string;
+    phaseFar: string;
+    spiralOut: string;
+    spiralIn: string;
+    vorHoriz: string;
+    vorVert: string;
+    splitCue: string;
+    summaryKicker: string;
+    summaryDesc: (mode: string, sec: number) => string;
+    flashesObserved: (n: number) => string;
   };
   accommodate: {
     shellTitle: string;
@@ -569,6 +601,12 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
           title: 'Hart Chart Rock',
           subtitle: 'PPD-calibrated 11×8 letter grid alternating near & far focus.',
           repsLabel: '10–16 cycles · metronome',
+        },
+        pointer: {
+          phase: 'Depth',
+          title: 'Pointer / Flagpole',
+          subtitle: '3-plane push-ups, depth spirals, VOR head turns & split-depth UFOV.',
+          repsLabel: '4 Z-axis drills · voice',
         },
         cooldown: {
           phase: 'Cooldown',
@@ -826,10 +864,60 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       cueCrosses: 'All 4 white dots must stay visible in the fused center cross (anti-suppression)',
       cuePearls: 'Hold fusion and glide smoothly up & down the floating pearl chain',
       rockPhaseLabel: (sub) => `Rock → ${sub}`,
+      pointerAssistToggle: 'Pointer Assist (Convergence Cue)',
+      pointerAssistDesc: 'Shows exact tip distance from eyes to trigger 3 fused targets.',
+      pointerAssistReadout: (dist) => `Hold pointer tip ~${dist} from eyes`,
       sepHint: (sep) => `← / → sep (${sep}°)`,
       summaryKicker: 'Vergence Complete',
       summaryDesc: (sec, sep, style) =>
         `Held ${sec}s ending at ${sep}° separation (${style}).`,
+    },
+    pointer: {
+      shellTitle: 'Telescopic Pointer / Flagpole',
+      phaseLabel: 'Depth',
+      setupTitle: 'Physical Depth & Pointer Lab',
+      setupDesc:
+        'Hands-free voice-paced drills that pair a telescopic pointer with your 49" 32:9 monitor for true Z-axis depth.',
+      tipPrepNote:
+        'Tip prep: Tape a tiny matte letter (e.g. "E") on the pointer tip, mind screen clearance, switch hands if tired, and stop on dizziness.',
+      modes: {
+        pushups: {
+          title: '3-Plane Push-Ups',
+          desc: 'Near tip ↔ 49" screen letter ↔ far wall',
+        },
+        spirals: {
+          title: 'Depth Spirals',
+          desc: '30s spiral out + 30s spiral in',
+        },
+        vor: {
+          title: 'VOR Gaze Lock',
+          desc: 'Head turns on steady tip (beat)',
+        },
+        'split-depth': {
+          title: 'Split-Depth UFOV',
+          desc: 'Near tip + far bezel flashes',
+        },
+      },
+      cyclesLabel: 'Cycles',
+      beatSecLabel: 'Seconds per Plane',
+      bpmLabel: 'Head-Turn Tempo (BPM)',
+      audioTick: 'Soft Audio Beat Tick',
+      startBtn: 'Start Pointer Drill',
+      hudMode: 'DRILL',
+      hudPhase: 'STEP',
+      hudTime: 'TIME',
+      hudFlashes: 'FLASHES',
+      phaseTipIn: '1. TIP IN — Slowly bring pointer toward nose (stop before doubling)',
+      phaseScreen: '2. SCREEN — Read the crisp center letter',
+      phaseFar: '3. FAR — Look past the monitor to a distant landmark',
+      spiralOut: 'Spiral outward slowly (extend pointer) · Keep head still',
+      spiralIn: 'Spiral inward slowly toward your nose · Exhale softly',
+      vorHoriz: 'Lock on tip letter · Gentle left ↔ right head turns on the beat',
+      vorVert: 'Lock on tip letter · Gentle up ↕ down head nods on the beat',
+      splitCue: 'Align pointer tip (~14 in away) with center ring · Notice left/right bezel flashes',
+      summaryKicker: 'Pointer Drill Complete',
+      summaryDesc: (mode, sec) => `Completed ${mode} for ${sec}s.`,
+      flashesObserved: (n) => `${n} bezel flashes presented`,
     },
     accommodate: {
       shellTitle: 'Near / Far Hart Chart Rock',
@@ -1087,6 +1175,12 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
           subtitle: '按 PPD 校准的 11×8 字母表，节拍器引导远近焦点切换。',
           repsLabel: '10–16 循环 · 节拍器',
         },
+        pointer: {
+          phase: '景深',
+          title: '伸缩指针 / 旗杆',
+          subtitle: '三平面推拉、纵深螺旋、前庭稳视转头与双层景深周边觉察。',
+          repsLabel: '4 项 Z 轴训练 · 语音',
+        },
         cooldown: {
           phase: '放松',
           title: '视觉重置与 20-20-20',
@@ -1338,9 +1432,58 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       cueCrosses: '确认中间融合十字的 4 个白点同时清晰可见（抗抑制检测）',
       cuePearls: '保持融合状态，沿立体珍珠链上下平滑追踪',
       rockPhaseLabel: (sub) => `交替 → ${sub}`,
+      pointerAssistToggle: '指针辅助（交叉融合引导）',
+      pointerAssistDesc: '精确计算杆尖到双眼的距离，帮助你轻松融合出第三个图形。',
+      pointerAssistReadout: (dist) => `将杆尖停在距眼睛约 ${dist} 处`,
       sepHint: (sep) => `← / → 调节间距 (${sep}°)`,
       summaryKicker: '聚散训练完成',
       summaryDesc: (sec, sep, style) => `保持 ${sec} 秒，结束间距 ${sep}°（${style}）。`,
+    },
+    pointer: {
+      shellTitle: '伸缩指针 / 旗杆训练',
+      phaseLabel: '景深',
+      setupTitle: '物理景深与指针训练室',
+      setupDesc: '全程语音引导，将伸缩指针与 49 寸带鱼屏结合，实现真实的 Z 轴光学景深训练。',
+      tipPrepNote:
+        '准备提示：在杆尖贴一小块带字母（如 E）的哑光胶带，注意与屏幕保持安全距离，累了可换手，头晕请立即停止。',
+      modes: {
+        pushups: {
+          title: '三平面推拉',
+          desc: '近处杆尖 ↔ 屏幕字母 ↔ 远处墙面',
+        },
+        spirals: {
+          title: '纵深螺旋',
+          desc: '向外螺旋 30 秒 + 收回 30 秒',
+        },
+        vor: {
+          title: 'VOR 稳视转头',
+          desc: '锁定杆尖随节拍轻柔转头',
+        },
+        'split-depth': {
+          title: '双层景深觉察',
+          desc: '近处杆尖 + 屏幕两侧边缘闪烁',
+        },
+      },
+      cyclesLabel: '循环组数',
+      beatSecLabel: '每平面时长（秒）',
+      bpmLabel: '转头节拍 (BPM)',
+      audioTick: '柔和节拍提示音',
+      startBtn: '开始指针训练',
+      hudMode: '模式',
+      hudPhase: '阶段',
+      hudTime: '时间',
+      hudFlashes: '闪烁',
+      phaseTipIn: '1. 杆尖拉近 — 缓缓移向鼻尖（停在重影出现前）',
+      phaseScreen: '2. 看屏幕 — 清晰锁定中央字母',
+      phaseFar: '3. 看远 — 越过屏幕望向远处目标',
+      spiralOut: '缓缓向外螺旋伸展指针 · 保持头部静止',
+      spiralIn: '缓缓向鼻尖螺旋收回 · 轻柔呼气',
+      vorHoriz: '锁定杆尖字母 · 随节拍轻柔左右转头',
+      vorVert: '锁定杆尖字母 · 随节拍轻柔上下点头',
+      splitCue: '将杆尖（距眼约 35 cm）对齐中心圆环 · 用余光捕捉左右边缘闪烁',
+      summaryKicker: '指针训练完成',
+      summaryDesc: (mode, sec) => `已完成 ${mode}（${sec} 秒）。`,
+      flashesObserved: (n) => `共呈现 ${n} 次边缘闪烁`,
     },
     accommodate: {
       shellTitle: 'Hart 远近调节切换',

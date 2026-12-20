@@ -9,6 +9,7 @@ export type WorkoutModule =
   | 'strength'
   | 'vergence'
   | 'accommodate'
+  | 'pointer'
   | 'cooldown';
 export type SaccadeMode = 'pro' | 'anti' | 'star';
 export type SaccadeAxis = 'horizontal' | 'vertical' | 'diag-ne' | 'diag-nw' | 'multi';
@@ -16,6 +17,7 @@ export type PursuitPathType = 'sinusoidal' | 'figure8' | 'lissajous' | 'bigH' | 
 export type AwarenessStimulusType = 'shapes' | 'gabor';
 export type VergenceMode = 'convergence' | 'divergence' | 'rock';
 export type VergenceTargetStyle = 'rings' | 'diamonds' | 'concentric' | 'crosses' | 'pearls';
+export type PointerDrillMode = 'pushups' | 'spirals' | 'vor' | 'split-depth';
 export type CooldownResetType = 'pacer' | 'palming' | 'rapid-blink' | 'body-scan';
 
 export interface CalibrationSettings {
@@ -81,6 +83,9 @@ export interface WorkoutSummary {
   vergenceMode?: VergenceMode;
   vergenceTargetStyle?: VergenceTargetStyle;
   separationDeg?: number;
+  pointerAssistUsed?: boolean;
+  // Pointer (Depth / Telescopic Flagpole)
+  pointerMode?: PointerDrillMode;
   // Accommodate (Near/Far Hart Chart)
   hartCycles?: number;
   cadenceSec?: number;

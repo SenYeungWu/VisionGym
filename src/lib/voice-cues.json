@@ -142,5 +142,57 @@
   "body_scan_step_4": {
     "en": "Step four. Trace lightly along the bony ridge beneath your eyebrows with slow exhales.",
     "zh": "第四步，伴随缓慢呼气，沿眉下骨缘轻柔舒缓。"
+  },
+  "vergence_pointer_assist": {
+    "en": "Hold your pointer tip at the shown distance between your eyes and the screen. Focus gently on the tip until three targets appear behind it, then shift attention to the fused center.",
+    "zh": "将伸缩杆尖端停在屏幕提示的距离处。轻柔注视尖端，直到后方出现三个图形，再把注意力转移到中间融合像。"
+  },
+  "pointer_pushups_intro": {
+    "en": "Three-plane push-ups. Alternate focus cleanly between your pointer tip near your nose, the letter on screen, and a distant wall past the monitor.",
+    "zh": "三平面推拉对焦。在近处杆尖、屏幕字母与远处墙面之间清晰交替对焦。"
+  },
+  "pointer_tip_in": {
+    "en": "Tip in. Bring the pointer slowly toward your nose until just before it doubles.",
+    "zh": "杆尖拉近。缓慢移向鼻尖，停在重影出现之前。"
+  },
+  "pointer_screen_look": {
+    "en": "Screen. Read the glowing letter sharply.",
+    "zh": "看屏幕，清晰锁定亮起的字母。"
+  },
+  "pointer_far_look": {
+    "en": "Far. Relax your gaze past the monitor to a distant landmark.",
+    "zh": "看远，放松视线越过屏幕望向远处目标。"
+  },
+  "pointer_spirals_intro": {
+    "en": "In-and-out depth spirals. Keep your head still and trace gentle circles as you extend and retract your pointer.",
+    "zh": "纵深螺旋追踪。保持头部静止，随呼吸伸出与收回指针画柔和圆圈。"
+  },
+  "pointer_spiral_out": {
+    "en": "Spiral outward smoothly for thirty seconds.",
+    "zh": "缓缓向外螺旋伸展三十秒。"
+  },
+  "pointer_spiral_in": {
+    "en": "Now spiral slowly back in toward your nose for thirty seconds.",
+    "zh": "现在缓缓向鼻尖方向螺旋收回三十秒。"
+  },
+  "pointer_vor_intro": {
+    "en": "Gaze stabilization. Hold the pointer tip steady, lock onto its letter, and turn your head smoothly on the beat while keeping the tip sharp.",
+    "zh": "前庭眼反射稳视训练。稳住杆尖并锁定字母，随节拍轻柔转动头部，保持字母清晰。"
+  },
+  "pointer_vor_horizontal": {
+    "en": "Smooth left and right head turns.",
+    "zh": "开始左右轻柔转头。"
+  },
+  "pointer_vor_vertical": {
+    "en": "Now gentle up and down head nods.",
+    "zh": "现在改为上下轻柔点头。"
+  },
+  "pointer_split_intro": {
+    "en": "Split-depth awareness. Hold your pointer tip near center while noticing peripheral flashes near the far bezels.",
+    "zh": "双层景深周边觉察。将杆尖对齐中央圆环，同时用余光捕捉屏幕两侧边缘的闪烁。"
+  },
+  "pointer_safety_clearance": {
+    "en": "Check clearance around your monitor, switch hands if tired, and stop if you feel dizzy.",
+    "zh": "请注意与屏幕保持安全距离，累了可换手，如感头晕请立即停止。"
   }
 }

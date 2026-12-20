@@ -29,6 +29,7 @@ Frame exercises as athletic conditioning with reps, sets, a ~14-minute daily cir
 | `strength` | Strength | Adaptive Gabor Contrast | `8` reversals, CSF curve (`4m` circuit) |
 | `vergence` | Vergence | Free-Fusion Trainer (`NEW`) | `45–90s`, `2°–12°` sep |
 | `accommodate` | Near / Far | Hart Chart Rock (`NEW`) | `10–16` cycles, `2–5s` cadence |
+| `pointer` | Depth | Pointer / Flagpole (`NEW`) | 4 Z-axis drills (`pushups`, `spirals`, `vor`, `split-depth`) |
 | `cooldown` | Cooldown | Visual Resets & 20-20-20 | 4 modes (`pacer`, `rapid-blink`, `palming`, `body-scan`) |
 
 ## Clinical & Brand Guardrails

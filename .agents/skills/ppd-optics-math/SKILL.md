@@ -56,6 +56,10 @@ Reference implementation lives in:
   - Standard CSF frequencies (`STANDARD_CPDS` in `src/lib/routine.ts`): `[3, 6, 12]`.
 - **Ambient luminance hex:**
   `ambientLuminanceToHex(luminance)` clamps to `[0, 1]`, multiplies by `255`, rounds to byte, and formats `#xxxxxx`.
+- **Convergence Pointer-Assist tip distance:**
+  - `separationDegToCm(separationDeg, viewingDistanceCm) = 2 * D * tan((sepDeg * pi) / 360)`
+  - `computeConvergenceTipDistanceCm(viewingDistanceCm, separationCm, ipdCm = 6.3) = (D * IPD) / (IPD + S)`
+  (defaults: at `5°` separation and `28 in` / `71.12 cm`, `S ≈ 6.21 cm`, `d_tip ≈ 35.8 cm` / `~14.1 in`).
 
 ## Auto-Detect Display Geometry (`src/lib/calibration.ts`)
 

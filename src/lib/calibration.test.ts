@@ -3,6 +3,7 @@ import {
   DEFAULT_CALIBRATION,
   ambientLuminanceToHex,
   cmToInches,
+  computeConvergenceTipDistanceCm,
   computeHorizontalFOVDeg,
   computeNyquistLimitCpd,
   computePPD,
@@ -14,6 +15,7 @@ import {
   inchesToCm,
   isNyquistSafe,
   pxToEccentricityDeg,
+  separationDegToCm,
 } from './calibration';
 
 describe('calibration math', () => {
@@ -115,5 +117,20 @@ describe('calibration math', () => {
     expect(laptop.screenWidthCm).toBeCloseTo(34.5, 1);
     expect(laptop.estimatedDiagonalIn).toBe(15.6);
     expect(laptop.curvatureRadiusMm).toBe(0);
+  });
+
+  it('computes convergence pointer tip distance and angular separation accurately', () => {
+    const D = 71.12; // 28 in
+    const ipd = 6.3;
+
+    expect(computeConvergenceTipDistanceCm(D, 0, ipd)).toBeCloseTo(D, 4);
+    expect(computeConvergenceTipDistanceCm(D, ipd, ipd)).toBeCloseTo(D / 2, 4);
+
+    const sepCm = separationDegToCm(5, D);
+    expect(sepCm).toBeCloseTo(6.21, 2);
+
+    const tipCm = computeConvergenceTipDistanceCm(D, sepCm, ipd);
+    expect(tipCm).toBeCloseTo(35.8, 1);
+    expect(cmToInches(tipCm)).toBeCloseTo(14.1, 1);
   });
 });

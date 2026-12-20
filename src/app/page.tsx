@@ -10,6 +10,7 @@ import {
   Flame,
   Focus,
   Languages,
+  Move3d,
   Play,
   Radar,
   Ruler,
@@ -95,6 +96,14 @@ const STATIONS: StationMeta[] = [
     isNew: true,
   },
   {
+    id: 'pointer',
+    accent: 'text-teal-300',
+    borderHover: 'hover:border-teal-400/45',
+    badgeBg: 'bg-teal-500/15 text-teal-300',
+    icon: Move3d,
+    isNew: true,
+  },
+  {
     id: 'cooldown',
     accent: 'text-emerald-400',
     borderHover: 'hover:border-emerald-400/45',
@@ -142,6 +151,10 @@ function getLastMetricForModule(
       return latest.summary.hartCycles
         ? `${latest.summary.hartCycles} × ${latest.summary.cadenceSec ?? 3}s`
         : t.common.completed;
+    case 'pointer':
+      return latest.summary.pointerMode
+        ? `${t.pointer.modes[latest.summary.pointerMode].title} · ${latest.durationSec}s`
+        : t.common.completed;
     case 'cooldown':
       return `${t.cooldown.tabs[latest.summary.resetType ?? 'pacer']} · ${latest.durationSec}s`;
   }
@@ -170,6 +183,8 @@ function formatSessionDetail(s: WorkoutSession, t: Translations): string {
       return `${t.vergence.modes[s.summary.vergenceMode ?? 'convergence'].title} · ${s.summary.separationDeg ?? 5}°${comfort}`;
     case 'accommodate':
       return `${s.summary.hartCycles ?? s.reps} × ${s.summary.cadenceSec ?? 3}s${comfort}`;
+    case 'pointer':
+      return `${t.pointer.modes[s.summary.pointerMode ?? 'pushups'].title} · ${s.durationSec}s${comfort}`;
     case 'cooldown':
       return `${t.cooldown.tabs[s.summary.resetType ?? 'pacer']} · ${s.durationSec}s`;
   }
@@ -400,7 +415,7 @@ export default function GymFloorPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
             {STATIONS.map((station) => {
               const Icon = station.icon;
               const copy = t.dashboard.stations[station.id];

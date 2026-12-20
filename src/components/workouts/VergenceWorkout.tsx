@@ -6,7 +6,13 @@ import { WorkoutShell } from '@/components/WorkoutShell';
 import { ComfortRating } from '@/components/ComfortRating';
 import { useVisionGym } from '@/context/VisionGymContext';
 import { playGentleChime, playSoftTick } from '@/lib/audio';
-import { clamp, degToPx } from '@/lib/calibration';
+import {
+  clamp,
+  computeConvergenceTipDistanceCm,
+  degToPx,
+  formatPhysicalLength,
+  separationDegToCm,
+} from '@/lib/calibration';
 import { formatDuration } from '@/lib/routine';
 import type { VergenceMode, VergenceTargetStyle } from '@/lib/types';
 
@@ -18,13 +24,14 @@ export interface VergenceWorkoutProps {
 }
 
 export function VergenceWorkout({ circuitBanner, onCircuitNext }: VergenceWorkoutProps = {}) {
-  const { t, ppd, ambientHex, logSession, setWorkoutActive, speak, stopSpeech } = useVisionGym();
+  const { t, calibration, ppd, ambientHex, logSession, setWorkoutActive, speak, stopSpeech } = useVisionGym();
 
   const [mode, setMode] = useState<VergenceMode>('convergence');
   const [targetStyle, setTargetStyle] = useState<VergenceTargetStyle>('crosses');
   const [separationDeg, setSeparationDeg] = useState<number>(5.0);
   const [durationSec, setDurationSec] = useState<number>(60);
   const [progressiveRamp, setProgressiveRamp] = useState<boolean>(false);
+  const [pointerAssist, setPointerAssist] = useState<boolean>(false);
   const [preComfort, setPreComfort] = useState<number | undefined>(undefined);
   const [postComfort, setPostComfort] = useState<number | undefined>(undefined);
 
@@ -73,13 +80,14 @@ export function VergenceWorkout({ circuitBanner, onCircuitNext }: VergenceWorkou
           vergenceMode: mode,
           vergenceTargetStyle: targetStyle,
           separationDeg: sepRef.current,
+          pointerAssistUsed: pointerAssist && mode !== 'divergence',
           preComfort,
           postComfort: postScore,
         },
       });
       setSavedFlag(true);
     },
-    [durationSec, logSession, mode, preComfort, targetStyle]
+    [durationSec, logSession, mode, pointerAssist, preComfort, targetStyle]
   );
 
   const handlePostComfort = useCallback(
@@ -101,14 +109,16 @@ export function VergenceWorkout({ circuitBanner, onCircuitNext }: VergenceWorkou
     setSessionId('');
     startedAtRef.current = Date.now();
     speak(
-      mode === 'rock'
+      pointerAssist && mode !== 'divergence'
+        ? 'vergence_pointer_assist'
+        : mode === 'rock'
         ? 'vergence_rock_intro'
         : mode === 'divergence'
         ? 'vergence_div_intro'
         : 'vergence_conv_intro'
     );
     setPhase('running');
-  }, [mode, speak]);
+  }, [mode, pointerAssist, speak]);
 
   useEffect(() => {
     if (phase !== 'running') return;
@@ -352,6 +362,10 @@ export function VergenceWorkout({ circuitBanner, onCircuitNext }: VergenceWorkou
       ? t.vergence.cueConvergence
       : t.vergence.cueDivergence;
 
+  const sepCm = separationDegToCm(separationDeg, calibration.viewingDistanceCm);
+  const tipDistCm = computeConvergenceTipDistanceCm(calibration.viewingDistanceCm, sepCm);
+  const tipDistLabel = formatPhysicalLength(tipDistCm, calibration.unitSystem);
+
   return (
     <WorkoutShell
       title={t.vergence.shellTitle}
@@ -381,6 +395,11 @@ export function VergenceWorkout({ circuitBanner, onCircuitNext }: VergenceWorkou
             {mode === 'rock' && (
               <span className="rounded bg-pink-500/20 px-2 py-0.5 font-semibold text-pink-200">
                 {hudModeLabel}
+              </span>
+            )}
+            {pointerAssist && activeDir === 'convergence' && (
+              <span className="rounded bg-emerald-500/20 px-2 py-0.5 font-mono font-semibold text-emerald-200">
+                {t.vergence.pointerAssistReadout(tipDistLabel)}
               </span>
             )}
             <span>{bottomCue}</span>
@@ -523,6 +542,27 @@ export function VergenceWorkout({ circuitBanner, onCircuitNext }: VergenceWorkou
                 </label>
               </div>
 
+              {mode !== 'divergence' && (
+                <label className="flex cursor-pointer items-center justify-between rounded-xl border border-emerald-400/25 bg-emerald-500/5 px-3.5 py-2.5 text-xs">
+                  <div>
+                    <span className="block font-semibold text-emerald-200">
+                      {t.vergence.pointerAssistToggle}
+                    </span>
+                    <span className="text-[11px] text-zinc-400">
+                      {pointerAssist
+                        ? t.vergence.pointerAssistReadout(tipDistLabel)
+                        : t.vergence.pointerAssistDesc}
+                    </span>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={pointerAssist}
+                    onChange={(e) => setPointerAssist(e.target.checked)}
+                    className="h-4 w-4 accent-emerald-400"
+                  />
+                </label>
+              )}
+
               <ComfortRating
                 label={t.common.preComfortLabel}
                 value={preComfort}
@@ -559,6 +599,27 @@ export function VergenceWorkout({ circuitBanner, onCircuitNext }: VergenceWorkou
               )}
             </p>
             <div className="mt-4">
+              {mode !== 'divergence' && (
+                <label className="flex cursor-pointer items-center justify-between rounded-xl border border-emerald-400/25 bg-emerald-500/5 px-3.5 py-2.5 text-xs">
+                  <div>
+                    <span className="block font-semibold text-emerald-200">
+                      {t.vergence.pointerAssistToggle}
+                    </span>
+                    <span className="text-[11px] text-zinc-400">
+                      {pointerAssist
+                        ? t.vergence.pointerAssistReadout(tipDistLabel)
+                        : t.vergence.pointerAssistDesc}
+                    </span>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={pointerAssist}
+                    onChange={(e) => setPointerAssist(e.target.checked)}
+                    className="h-4 w-4 accent-emerald-400"
+                  />
+                </label>
+              )}
+
               <ComfortRating
                 label={t.common.postComfortLabel}
                 value={postComfort}
