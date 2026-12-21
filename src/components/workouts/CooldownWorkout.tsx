@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Bell, Eye, Moon, Play, RotateCcw, Sparkles, Timer, Zap } from 'lucide-react';
+import { Bell, Eye, Moon, Play, RotateCcw, Sparkles, Timer, X, Zap } from 'lucide-react';
 import { WorkoutShell } from '@/components/WorkoutShell';
 import { StationGuideCard } from '@/components/StationGuideCard';
 import { StationInsightCard } from '@/components/StationInsightCard';
@@ -45,6 +45,7 @@ export function CooldownWorkout({
   const [elapsed, setElapsed] = useState(0);
   const [blinkState, setBlinkState] = useState<'open' | 'close' | 'rapid'>('open');
   const [savedNotice, setSavedNotice] = useState(false);
+  const [timerSettingsOpen, setTimerSettingsOpen] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const startedAtRef = useRef<number>(0);
@@ -239,6 +240,8 @@ export function CooldownWorkout({
       accentColor="#34d399"
       isRunning={active}
       musicMood="twilight-rest"
+      configOpen={timerSettingsOpen}
+      onToggleConfig={() => setTimerSettingsOpen((o) => !o)}
       circuitBanner={circuitBanner}
       hudStats={
         <>
@@ -278,8 +281,8 @@ export function CooldownWorkout({
         className="flex h-full w-full items-center justify-center px-6 pt-16 pb-8"
         style={{ backgroundColor: ambientHex }}
       >
-        <div className="grid w-full max-w-5xl grid-cols-1 gap-6 lg:grid-cols-2">
-          <div className="flex flex-col items-center justify-between rounded-2xl border border-white/10 bg-[#111419]/90 p-6">
+        <div className="w-full max-w-2xl">
+          <div className="flex flex-col items-center justify-between rounded-2xl border border-white/10 bg-[#111419]/90 p-6 shadow-2xl">
             <div className="w-full">
               <div className="mb-4 grid grid-cols-4 gap-1.5">
                 {([
@@ -477,18 +480,54 @@ export function CooldownWorkout({
                 />
               </div>
             )}
-          </div>
 
-          <div className="flex flex-col justify-between rounded-2xl border border-white/10 bg-[#111419]/90 p-6">
+            <button
+              type="button"
+              onClick={() => setTimerSettingsOpen(true)}
+              className="mt-5 flex items-center gap-2 rounded-full border border-white/10 bg-black/30 px-3.5 py-1.5 text-[11px] text-zinc-400 transition hover:border-emerald-400/35 hover:text-emerald-200"
+            >
+              <Timer className="h-3.5 w-3.5 text-emerald-400" />
+              <span>{t.cooldown.timerTitle}</span>
+              <span className="text-zinc-600">·</span>
+              <span className="font-mono text-emerald-300">
+                {cooldown.enabled ? formatDuration(secondsUntilBreak) : t.common.timerOff}
+              </span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {timerSettingsOpen && (
+        <div
+          className="fixed inset-0 z-30 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm"
+          onClick={() => setTimerSettingsOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label={t.cooldown.timerTitle}
+        >
+          <div
+            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-white/12 bg-[#111419] p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div>
-              <div className="mb-5 flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400">
-                  <Timer className="h-5 w-5" />
+              <div className="mb-5 flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400">
+                    <Timer className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h2 className="text-lg font-semibold text-white">{t.cooldown.timerTitle}</h2>
+                    <p className="text-xs text-zinc-400">{t.cooldown.timerDesc}</p>
+                  </div>
                 </div>
-                <div>
-                  <h2 className="text-lg font-semibold text-white">{t.cooldown.timerTitle}</h2>
-                  <p className="text-xs text-zinc-400">{t.cooldown.timerDesc}</p>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setTimerSettingsOpen(false)}
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-zinc-400 transition hover:bg-white/10 hover:text-white"
+                  aria-label={t.common.cancel}
+                >
+                  <X className="h-4 w-4" />
+                </button>
               </div>
 
               <div className="space-y-4">
@@ -598,9 +637,19 @@ export function CooldownWorkout({
             </div>
 
             <p className="mt-4 text-[11px] text-zinc-500">{t.cooldown.safetyNote}</p>
+
+            <div className="mt-5 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setTimerSettingsOpen(false)}
+                className="rounded-xl bg-emerald-500 px-5 py-2 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400"
+              >
+                {t.common.resume}
+              </button>
+            </div>
           </div>
         </div>
-      </div>
+      )}
     </WorkoutShell>
   );
 }
