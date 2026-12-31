@@ -78,3 +78,12 @@ VisionGym is a playful visual conditioning and oculomotor training tool focused 
 - **Never** press directly on closed eyeballs during relaxation drills (bony orbital-rim contact and zero-pressure palming only).
 - **Stop immediately** if you experience pain, dizziness, headache, or lingering double vision.
 - All benchmark bands are display-calibrated conditioning references — not clinical norms or medical diagnoses.
+- VisionGym is **not a medical device** and is provided **"as is"** — use at your own risk. If you are sensitive to flashing or moving visual patterns (e.g., photosensitive epilepsy or migraines), stop immediately and consult a qualified eye-care professional for any vision concerns.
+
+---
+
+## License
+
+The source code in this repository is released under the [MIT License](LICENSE).
+
+> **Bundled media note:** The MIT License covers the source code. Bundled audio and image assets in `public/audio/` (neural voice cues and Lyria ambient tracks) and `public/images/` (scenic backdrops) are AI-generated demo assets subject to their respective providers' terms and may be replaced or regenerated as needed.
