@@ -2,6 +2,8 @@
 
 A **local-first, bilingual (EN / 简体中文), voice-guided visual conditioning & oculomotor training web app** designed specifically to take full advantage of a **49-inch 32:9 super-ultrawide monitor** (~47 in / 119.4 cm wide, `5120×1440`, curved `1000R`), while auto-detecting and scaling cleanly to any desktop display.
 
+> **New here?** Read the full illustrated **[User Guide](docs/USER_GUIDE.md)** with screenshots for every station, calibration steps, and keyboard shortcuts.
+
 ---
 
 ## Training Stations
